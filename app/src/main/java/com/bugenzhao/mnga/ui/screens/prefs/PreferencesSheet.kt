@@ -1044,23 +1044,11 @@ private fun themeColorDot(color: ThemeColor): Color {
 // endregion
 
 /**
- * Switches the home-screen launcher icon by enabling one of the two
- * launcher activity aliases and disabling the other (Settings ->
- * Use NGA Classic Icon). Only one may be enabled at a time.
+ * Switches the home-screen launcher icon (Settings -> Use NGA Classic
+ * Icon). Delegates to [com.bugenzhao.mnga.util.LauncherIconUtil], which
+ * owns the three launcher aliases: the classic icon wins when chosen;
+ * otherwise the default icon follows the system day/night mode.
  */
 private fun applyLauncherIcon(context: android.content.Context, useNGA: Boolean) {
-    val pm = context.packageManager
-    val pkg = context.packageName
-    pm.setComponentEnabledSetting(
-        android.content.ComponentName(pkg, "$pkg.Launcher"),
-        if (useNGA) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-        android.content.pm.PackageManager.DONT_KILL_APP,
-    )
-    pm.setComponentEnabledSetting(
-        android.content.ComponentName(pkg, "$pkg.LauncherNGA"),
-        if (useNGA) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-        android.content.pm.PackageManager.DONT_KILL_APP,
-    )
+    com.bugenzhao.mnga.util.LauncherIconUtil.apply(context, useNGA)
 }

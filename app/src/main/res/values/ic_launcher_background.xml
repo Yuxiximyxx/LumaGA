@@ -4,4 +4,11 @@
          artwork's dominant mid-tone; the classic NGA icon is unaffected
          (it is a self-contained raster). -->
     <color name="ic_launcher_background">#1B114F</color>
+    <!-- v1.8.9: the default icon follows the system day/night mode via two
+         launcher aliases. Day plate = the cream of the final artwork with
+         the glyph tinted to the indigo above; night plate = matte black
+         with the original white glyph. No -night qualifiers anywhere:
+         launchers resolve alias icons without the app's configuration. -->
+    <color name="ic_launcher_day_background">#FEF9E3</color>
+    <color name="ic_launcher_night_background">#171717</color>
 </resources>

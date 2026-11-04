@@ -75,6 +75,9 @@ class LumaGAApplication : Application() {
         val prefs = getSharedPreferences("mnga", Context.MODE_PRIVATE)
         App.sharedPreferences = prefs
         App.prefs = PreferencesStorage(prefs).also { PreferencesStorage.shared = it }
+        // Resolve the launcher icon for the stored choice + current system
+        // day/night mode (no-op when the enabled alias already matches).
+        com.bugenzhao.mnga.util.LauncherIconUtil.apply(this, App.prefs.useClassicIcon.value)
         App.authStorage = AuthStorage(prefs).also { AuthStorage.shared = it }
         App.plus = PlusModel(prefs).also { PlusModel.shared = it }
         App.blockWords = BlockWordsStorage(prefs).also { BlockWordsStorage.shared = it }
@@ -149,6 +152,16 @@ class LumaGAApplication : Application() {
             .forEach { model ->
                 model.haptic = { type -> com.bugenzhao.mnga.util.Haptics.vibrate(this, type) }
             }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Day/night flipped while the process is alive: re-resolve the
+        // default launcher icon. The classic icon is unaffected, and
+        // LauncherIconUtil skips aliases already in the desired state.
+        if (App.isInitialized) {
+            com.bugenzhao.mnga.util.LauncherIconUtil.apply(this, App.prefs.useClassicIcon.value)
+        }
     }
 
     private fun autoClockInOn(): Boolean =
