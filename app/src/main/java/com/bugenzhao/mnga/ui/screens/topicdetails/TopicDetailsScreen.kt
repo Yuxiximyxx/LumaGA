@@ -1255,7 +1255,22 @@ private fun TopicDetailsScreenContent(
                 spec = glass.spec,
                 scheme = glass.scheme,
                 onClick = {
-                    first?.let { onPostAction?.invoke(PostRowAction.REPLY, it) }
+                    // v1.8.12: call the editor controller directly.
+                    // This is exactly the REPLY branch of [onPostAction]
+                    // (controller.reply), but the button's visibility
+                    // keys off [editor] itself while the tap used to be
+                    // forwarded through the remembered [onPostAction]
+                    // wrapper's safe call — the one link in the chain
+                    // that can swallow a tap silently (a null wrapper
+                    // reads as "nothing happens"), which is how the
+                    // button died in v1.8.11 while still rendering.
+                    // Everything downstream (EditorController,
+                    // GenericPostModel.show, the root's GlobalSheets)
+                    // is unchanged from the working v1.8.10.
+                    val firstPost = first
+                    if (firstPost != null) {
+                        editor?.reply(firstPost)
+                    }
                 },
                 size = 56.dp,
                 modifier = Modifier

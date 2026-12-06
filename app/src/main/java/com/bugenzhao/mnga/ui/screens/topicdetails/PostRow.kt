@@ -366,6 +366,24 @@ fun PostRow(
                 onDownvote = { doVote(PostVoteRequest.Operation.DOWNVOTE) },
                 onQuote = { onPostAction?.invoke(PostRowAction.QUOTE, post) },
                 onMenuClick = { menuOpen = true },
+                // Composed inside the footer's ⋮ button Box (see
+                // PostRowFooter): the popup anchors to the button.
+                menu = {
+                    PostRowContextMenu(
+                        expanded = menuOpen,
+                        onDismiss = { menuOpen = false },
+                        post = post,
+                        action = action,
+                        user = user,
+                        onShowAttachments = { showAttachments = true },
+                        enableAuthorOnly = enableAuthorOnly,
+                        locateFloor = locateFloor,
+                        mock = mock,
+                        dummy = dummy,
+                        onPostAction = onPostAction,
+                        onNavigateAuthorOnly = onNavigateAuthorOnly,
+                    )
+                },
             )
         }
     }
@@ -379,20 +397,6 @@ fun PostRow(
         ) {
             content()
         }
-        PostRowContextMenu(
-            expanded = menuOpen,
-            onDismiss = { menuOpen = false },
-            post = post,
-            action = action,
-            user = user,
-            onShowAttachments = { showAttachments = true },
-            enableAuthorOnly = enableAuthorOnly,
-            locateFloor = locateFloor,
-            mock = mock,
-            dummy = dummy,
-            onPostAction = onPostAction,
-            onNavigateAuthorOnly = onNavigateAuthorOnly,
-        )
     }
 
     if (showAttachments && post.attachmentsList.isNotEmpty()) {
@@ -679,6 +683,7 @@ private fun PostRowFooter(
     onDownvote: () -> Unit,
     onQuote: () -> Unit,
     onMenuClick: () -> Unit,
+    menu: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // Leading indicators.
@@ -743,15 +748,23 @@ private fun PostRowFooter(
                 tint = MiuixTheme.colorScheme.outline,
             )
             if (showMenu) {
-                Icon(
-                    Icons.Filled.MoreVert,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onMenuClick),
-                    tint = MiuixTheme.colorScheme.outline,
-                )
+                // The context menu is composed inside this button's own
+                // Box: Miuix's ListPopup anchors to its direct parent
+                // layout, so the popup hangs off the ⋮ button itself
+                // (v1.8.12 — at row level it anchored to the whole row
+                // and opened at the screen's left edge).
+                Box {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onMenuClick),
+                        tint = MiuixTheme.colorScheme.outline,
+                    )
+                    menu()
+                }
             }
         }
     }
@@ -881,11 +894,17 @@ private fun PostRowContextMenu(
 
     // Miuix menu (phase 3) replacing the Material DropdownMenu; groups
     // and item actions are unchanged, rendered as Miuix menu rows in the
-    // Miuix popup panel anchored to the post row.
+    // Miuix popup panel. Anchoring (v1.8.12): the caller composes this
+    // menu inside the footer ⋮ button's own Box, and Miuix anchors the
+    // popup to that parent layout — Align.End hangs it right-aligned
+    // under the button (the provider flips it above the button when
+    // there is no room below). It used to be composed at row level with
+    // Align.Start, which anchored it to the whole row and opened it at
+    // the screen's left edge.
     MiuixDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        alignment = PopupPositionProvider.Align.Start,
+        alignment = PopupPositionProvider.Align.End,
     ) {
         if (onPostAction != null && !mock && !dummy) {
             MiuixMenuItem(
