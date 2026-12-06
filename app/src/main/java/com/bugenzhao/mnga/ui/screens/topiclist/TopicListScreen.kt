@@ -58,6 +58,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,6 +78,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.model.NavigationIdentifier
+import com.bugenzhao.mnga.ui.components.SwipeToFavorBox
+import com.bugenzhao.mnga.ui.components.toggleTopicFavor
 import com.bugenzhao.mnga.ui.components.GlassButton
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuHeader
@@ -166,17 +169,10 @@ private fun TopicListScreenContent(
 
     val mock = forumId.hasFid() && forumId.fid.startsWith("mnga_")
 
-    // -- Order state, following the default-order preference (SS5).
-    var order by remember(forumId) { mutableStateOf<TopicListOrder?>(null) }
+    // -- Order state, backed directly by the persisted preference so a choice
+    // made in the forum menu survives navigation, forum switches, and restarts.
     val defaultOrderRaw by App.prefs.defaultTopicListOrderRaw.flow.collectAsState()
-    LaunchedEffect(forumId) {
-        if (order == null) order = TopicListOrder.fromRaw(defaultOrderRaw)
-    }
-    LaunchedEffect(defaultOrderRaw) {
-        val latest = TopicListOrder.fromRaw(defaultOrderRaw)
-        if (latest != order) order = latest
-    }
-    val orderOrDefault = order ?: TopicListOrder.fromRaw(defaultOrderRaw)
+    val orderOrDefault = TopicListOrder.fromRaw(defaultOrderRaw)
 
     // -- Data sources: held by the entry-scoped ViewModel so the loaded data
     // survives being covered by a pushed screen (composition is disposed,
@@ -289,6 +285,8 @@ private fun TopicListScreenContent(
     var contextMenuTopic by remember { mutableStateOf<Topic?>(null) }
 
     val showRefreshButton by App.prefs.topicListShowRefreshButton.flow.collectAsState()
+    val swipeToFavor by App.prefs.topicListSwipeToFavor.flow.collectAsState()
+    val favoredOverrides = remember(forumId) { mutableStateMapOf<String, Boolean>() }
 
     // The refresh FAB floats over the list as liquid glass (v1.7.1): the
     // list content is recorded into fabBackdrop and the button samples it.
@@ -474,7 +472,11 @@ private fun TopicListScreenContent(
                             debugName = forumId.idDisplay() +
                                 " " + (responseForum?.name ?: ""),
                             orderOrDefault = orderOrDefault,
-                            onOrderChange = { order = it },
+                            onOrderChange = {
+                                    App.prefs.defaultTopicListOrderRaw.value = it.raw
+                                    orderMenuExpanded = false
+                                    moreMenuExpanded = false
+                                },
                             onHotTopics = {
                                 navigator.push(
                                     Route.TopicList(forumId = forumId, mode = TopicListMode.HOT)
@@ -649,6 +651,8 @@ private fun TopicListScreenContent(
                         // Topics of this very forum name no parent of their
                         // own; the forum being browsed is the answer for them.
                         fallbackForumName = forum.name.takeIf { !mock },
+                        favoredOverride = favoredOverrides[topic.id],
+                        swipeToFavor = swipeToFavor,
                         contextMenuTopic = contextMenuTopic,
                         onContextMenu = { contextMenuTopic = it },
                         onDismissMenu = { contextMenuTopic = null },
@@ -658,6 +662,15 @@ private fun TopicListScreenContent(
                                     topicId = topic.id,
                                     fav = topic.fav.takeIf { it.isNotEmpty() },
                                 )
+                            )
+                        },
+                        onToggleFavor = {
+                            toggleTopicFavor(
+                                scope = scope,
+                                view = view,
+                                topicId = topic.id,
+                                currentFavored = favoredOverrides[topic.id] ?: topic.isFavored,
+                                onResult = { favored -> favoredOverrides[topic.id] = favored },
                             )
                         },
                         onNavigateToForum = { id ->
@@ -826,24 +839,29 @@ private fun ForumId.idDisplay(): String =
 
 /**
  * One topic entry: either a forum-shortcut row or the standard topic
- * row with its long-press context menu. (The swipe-to-favorite wrapper
- * was removed in v1.8.3 with its star background; see TopicFavor.kt.)
+ * row with its long-press context menu, wrapped in the swipe-to-favorite
+ * box (v1.8.11, gated by the topicListSwipeToFavor preference; the wrapper
+ * itself lives in TopicFavor.kt).
  */
 @Composable
 private fun TopicListItem(
     topic: Topic,
     useTopicPostDate: Boolean,
     fallbackForumName: String?,
+    favoredOverride: Boolean?,
+    swipeToFavor: Boolean,
     contextMenuTopic: Topic?,
     onContextMenu: (Topic?) -> Unit,
     onDismissMenu: () -> Unit,
     onClick: () -> Unit,
+    onToggleFavor: () -> Unit,
     onNavigateToForum: (ForumId) -> Unit,
 ) {
     val context = LocalContext.current
     var shareMenuExpanded by remember { mutableStateOf(false) }
 
-    Box {
+    SwipeToFavorBox(onFavor = onToggleFavor, enabled = swipeToFavor) {
+        Box {
             if (topic.hasShortcutForum()) {
                 ForumShortcutRow(
                     topic = topic,
@@ -857,6 +875,7 @@ private fun TopicListItem(
                     dimmedSubject = true,
                     showIndicators = true,
                     fallbackForumName = fallbackForumName,
+                    isFavored = favoredOverride,
                     flat = true,
                     onClick = onClick,
                     onLongClick = { onContextMenu(topic) },
@@ -921,6 +940,7 @@ private fun TopicListItem(
                 }
             }
         }
+    }
 }
 
 /** The three share entries (LumaGA link / NGA link / open in browser). */

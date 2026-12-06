@@ -9,6 +9,7 @@ import com.bugenzhao.mnga.protos.datamodel.Device
 import com.bugenzhao.mnga.protos.datamodel.RequestOption
 import com.bugenzhao.mnga.protos.service.SetRequestOptionRequest
 import com.bugenzhao.mnga.protos.service.SyncRequest
+import com.bugenzhao.mnga.ui.theme.FontScale
 import com.bugenzhao.mnga.util.PbJson
 import com.bugenzhao.mnga.util.URLs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -188,6 +189,7 @@ class PreferencesStorage(private val prefs: SharedPreferences) {
     val useInAppSafari = boolPref("useInAppSafari", true)
     val topicListHideBlocked = boolPref("topicListHideBlocked", false)
     val topicListShowRefreshButton = boolPref("topicListShowRefreshButton", true)
+    val topicListSwipeToFavor = boolPref("topicListSwipeToFavor", true)
     val topicListShowForumShortcut = boolPref("topicListShowForumShortcut", true)
     val topicListSubjectMulticolor = boolPref("topicListSubjectMulticolor", true)
     val topicListRowStyle = boolPref("topicListRowStyle", false)
@@ -232,6 +234,8 @@ class PreferencesStorage(private val prefs: SharedPreferences) {
     // its raw sampled backdrop (no blur / lens / tint) with a colored
     // outline, so a frozen or misaligned sample is visible at a glance.
     val glassDebugShowSample = boolPref("glassDebugShowSample", false)
+    val topicListFontScalePercent = intPref("topicListFontScalePercent", FontScale.DEFAULT_PERCENT)
+    val postContentFontScalePercent = intPref("postContentFontScalePercent", FontScale.DEFAULT_PERCENT)
     val postRowDateTimeStrategyRaw = intPref("postRowDateTimeStrategy", 0)
     val topicDetailsWebApiStrategyRaw = intPref("topicDetailsWebApiStrategyNew", 1)
 
@@ -258,6 +262,10 @@ class PreferencesStorage(private val prefs: SharedPreferences) {
         } else {
             null
         }
+    val topicListFontScale: Float
+        get() = FontScale.scaleFactor(topicListFontScalePercent.value)
+    val postContentFontScale: Float
+        get() = FontScale.scaleFactor(postContentFontScalePercent.value)
     val postRowDateTimeStrategy: DateTimeStrategy
         get() = DateTimeStrategy.fromRaw(postRowDateTimeStrategyRaw.value)
     val resumeTopicFrom: TopicResumeFrom

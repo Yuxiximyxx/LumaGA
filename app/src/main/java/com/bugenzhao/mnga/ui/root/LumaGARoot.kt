@@ -404,6 +404,10 @@ fun RouteDispatcher(
                 onDismiss = { navigator.pop() },
                 navigator = navigator,
             )
+        is Route.FontSizeSettings ->
+            com.bugenzhao.mnga.ui.screens.prefs.FontSizeSettingsScreen(
+                onDismiss = { navigator.pop() },
+            )
         is Route.Notifications ->
             com.bugenzhao.mnga.ui.screens.notifications.NotificationListSheet(
                 navigator = navigator,

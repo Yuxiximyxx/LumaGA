@@ -86,6 +86,7 @@ import com.bugenzhao.mnga.ui.root.resolveGlassSpec
 import kotlin.math.roundToInt
 import com.bugenzhao.mnga.ui.screens.misc.CheckForUpdatesRow
 import com.bugenzhao.mnga.ui.screens.misc.UpdateFlowDialogs
+import com.bugenzhao.mnga.ui.theme.FontScale
 import com.bugenzhao.mnga.util.DownloadDestination
 import com.bugenzhao.mnga.util.L
 import kotlinx.coroutines.launch
@@ -148,6 +149,8 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
     val glassCustomDispersion by prefs.glassCustomDispersion.flow.collectAsState()
     val glassHighlightScale by prefs.glassHighlightScale.flow.collectAsState()
     val glassDebugShowSample by prefs.glassDebugShowSample.flow.collectAsState()
+    val topicListFontScalePercent by prefs.topicListFontScalePercent.flow.collectAsState()
+    val postContentFontScalePercent by prefs.postContentFontScalePercent.flow.collectAsState()
     val alwaysPortrait by prefs.alwaysPortraitOnPhone.flow.collectAsState()
     val useInAppSafari by prefs.useInAppSafari.flow.collectAsState()
     val alwaysShareImageAsFile by prefs.alwaysShareImageAsFile.flow.collectAsState()
@@ -162,6 +165,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
     val showForumShortcut by prefs.topicListShowForumShortcut.flow.collectAsState()
     val subjectMulticolor by prefs.topicListSubjectMulticolor.flow.collectAsState()
     val showRefreshButton by prefs.topicListShowRefreshButton.flow.collectAsState()
+    val swipeToFavor by prefs.topicListSwipeToFavor.flow.collectAsState()
 
     val webApiStrategyRaw by prefs.topicDetailsWebApiStrategyRaw.flow.collectAsState()
     val resumeFromRaw by prefs.resumeTopicFromRaw.flow.collectAsState()
@@ -402,6 +406,13 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                         title = L.str(context, "Glass Debug: Raw Sample"),
                         checked = glassDebugShowSample,
                         onChange = { prefs.glassDebugShowSample.value = it },
+                        title = L.str(context, "Font Size"),
+                        valueLabel = fontSizeSummaryLabel(
+                            context,
+                            topicListPercent = FontScale.normalizePercent(topicListFontScalePercent),
+                            postContentPercent = FontScale.normalizePercent(postContentFontScalePercent),
+                        ),
+                        onClick = { pushScreen(Route.FontSizeSettings) },
                     )
                     SwitchRow(
                         title = L.str(context, "Lock Screen Rotation"),
@@ -481,6 +492,11 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                         title = L.str(context, "Refresh Button"),
                         checked = showRefreshButton,
                         onChange = { prefs.topicListShowRefreshButton.value = it },
+                    )
+                    SwitchRow(
+                        title = L.str(context, "Swipe to Favorite"),
+                        checked = swipeToFavor,
+                        onChange = { prefs.topicListSwipeToFavor.value = it },
                     )
                 }
             }
@@ -988,6 +1004,19 @@ private fun dockGlassLabel(context: android.content.Context, material: DockGlass
         DockGlassMaterial.FROSTED -> L.str(context, "Frosted Glass")
         DockGlassMaterial.LIQUID -> L.str(context, "Liquid Glass")
     }
+private fun fontSizeSummaryLabel(
+    context: android.content.Context,
+    topicListPercent: Int,
+    postContentPercent: Int,
+): String = when {
+    topicListPercent == FontScale.DEFAULT_PERCENT &&
+        postContentPercent == FontScale.DEFAULT_PERCENT ->
+        L.str(context, "Standard")
+    topicListPercent == postContentPercent ->
+        "$topicListPercent%"
+    else ->
+        "${L.str(context, "Topic List Short")} $topicListPercent% · ${L.str(context, "Post Short")} $postContentPercent%"
+}
 
 private fun orderLabel(context: android.content.Context, order: TopicListOrder): String =
     when (order) {

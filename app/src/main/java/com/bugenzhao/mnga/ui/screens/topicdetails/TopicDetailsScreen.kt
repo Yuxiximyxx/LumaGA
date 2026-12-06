@@ -107,6 +107,7 @@ import com.bugenzhao.mnga.model.TopicDetailsActionModel
 import com.bugenzhao.mnga.model.TopicPostLocator
 import com.bugenzhao.mnga.model.VotesModel
 import com.bugenzhao.mnga.model.ViewingImageModel
+import com.bugenzhao.mnga.model.isAnonymous
 import com.bugenzhao.mnga.model.appScope
 import com.bugenzhao.mnga.protos.datamodel.ForumId
 import com.bugenzhao.mnga.protos.datamodel.Post
@@ -398,6 +399,7 @@ private fun TopicDetailsScreenContent(
         }
         topic = topic.toBuilder().apply {
             if (id.isEmpty()) setId(newTopic.id)
+            if (newTopic.fid.isNotEmpty()) setFid(newTopic.fid)
             if (newTopic.hasParentForum()) setParentForum(newTopic.parentForum)
             setAuthorId(newTopic.authorId)
             setSubject(newTopic.subject)
@@ -443,8 +445,13 @@ private fun TopicDetailsScreenContent(
             if (floor != null) {
                 // currentRows 始终是最新 rows（effect 不随 rows 重启，
                 // 避免闭包过期导致加载前页后滚动目标找不到）。
-                val index = currentRows.indexOfFirst { it.floor == floor }
-                if (index >= 0) listState.animateScrollToItem(index)
+                // floor <= 0 指向主题首楼（RowSpec.Header，位于 index 0）。
+                val index = if (floor <= 0) 0 else currentRows.indexOfFirst { it.floor == floor }
+                if (index == 0) {
+                    listState.scrollToItem(0, 0)
+                } else if (index > 0) {
+                    listState.animateScrollToItem(index)
+                }
                 action.scrollToFloor.value = null
             }
         }
@@ -462,12 +469,19 @@ private fun TopicDetailsScreenContent(
     // After a refresh (incl. page jumps), scroll to the pending target.
     LaunchedEffect(state.lastRefreshTime) {
         if (state.lastRefreshTime == null) return@LaunchedEffect
-        delay(500)
         val floor = floorToJump
         val pid = postIdToJump
-        when {
-            floor != null -> action.scrollToFloor.value = floor
-            pid != null -> action.scrollToPid.value = pid.pid
+        if (floor == null && pid == null) return@LaunchedEffect
+        if (floor != null && floor <= 0) {
+            // 回到首页 / 跳至首楼：等列表重组一帧后立即滚到最顶部（index=0, offset=0）。
+            androidx.compose.runtime.withFrameNanos {}
+            listState.scrollToItem(0, 0)
+        } else {
+            delay(500)
+            when {
+                floor != null -> action.scrollToFloor.value = floor
+                pid != null -> action.scrollToPid.value = pid.pid
+            }
         }
         floorToJump = null
         postIdToJump = null
@@ -1125,29 +1139,11 @@ private fun TopicDetailsScreenContent(
                     ),
                 ) {
                     // 自动加载上一页时，顶部居中显示加载提示。
+                    // 独立为无外部捕获的 Composable，避免 Kotlin/Compose 多层嵌套
+                    // lambda 捕获外层 context 在异常路径下为空导致 L.str NPE。
                     if (isLoadingPrev) {
                         item(key = "loading-prev") {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 14.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    CircularProgressIndicator(
-                                        size = 16.dp,
-                                        strokeWidth = 2.dp,
-                                    )
-                                    Text(
-                                        L.str(context, "Loading Previous Page"),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    )
-                                }
-                            }
+                            LoadingPreviousPageRow()
                         }
                     }
                     itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
@@ -1303,7 +1299,7 @@ private fun TopicDetailsScreenContent(
             },
             onNavigateAuthorOnly = { post ->
                 val isAnonymous = App.users.localUser(post.authorId)
-                    ?.name?.anonymous?.isNotEmpty() == true
+                    ?.name?.isAnonymous() == true
                 action.navigateToAuthorOnly.value =
                     if (isAnonymous) {
                         TopicDetailsActionModel.AuthorOnly.Anonymous(post.id)
@@ -1321,7 +1317,7 @@ private fun TopicDetailsScreenContent(
 /** Queue an author-only view of the topic for the author of [post]. */
 private fun navigateAuthorOnly(action: TopicDetailsActionModel, post: Post) {
     val isAnonymous = App.users.localUser(post.authorId)
-        ?.name?.anonymous?.isNotEmpty() == true
+        ?.name?.isAnonymous() == true
     action.navigateToAuthorOnly.value =
         if (isAnonymous) {
             TopicDetailsActionModel.AuthorOnly.Anonymous(post.id)
@@ -1345,6 +1341,33 @@ class CurrentViewingFloor {
     fun disappear(floor: Int) {
         floors.remove(floor)
         highestSeen = maxOf(highestSeen ?: 0, floor)
+    }
+}
+
+/** Top-of-list indicator shown while auto-loading the previous page. */
+@Composable
+private fun LoadingPreviousPageRow() {
+    val context = LocalContext.current
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+            )
+            Text(
+                L.str(context, "Loading Previous Page"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -1803,13 +1826,16 @@ private val TagChipPalette = listOf(
 @Composable
 private fun TopicSubjectHeader(topic: Topic) {
     val context = LocalContext.current
+    val postScalePercent by App.prefs.postContentFontScalePercent.flow.collectAsState()
+    val postScale = com.bugenzhao.mnga.ui.theme.FontScale.scaleFactor(postScalePercent)
     Column(Modifier.padding(top = 4.dp, bottom = 12.dp)) {
         // 主题标题：大号加粗，置于头部最上方。
         Text(
             topic.subject.content.ifEmpty { L.str(context, "Untitled") },
             style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = com.bugenzhao.mnga.ui.theme.FontScale.topicHeaderTitleFontSize(postScale),
                 fontWeight = FontWeight.Bold,
-                lineHeight = 34.sp,
+                lineHeight = com.bugenzhao.mnga.ui.theme.FontScale.topicHeaderTitleLineHeight(postScale),
             ),
         )
 

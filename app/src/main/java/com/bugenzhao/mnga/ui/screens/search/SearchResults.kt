@@ -1,6 +1,11 @@
 package com.bugenzhao.mnga.ui.screens.search
 
 
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalView
+import com.bugenzhao.mnga.ui.components.SwipeToFavorBox
+import com.bugenzhao.mnga.ui.components.toggleTopicFavor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -197,6 +202,10 @@ internal fun TopicResultsList(
 ) {
     val context = LocalContext.current
     val state by dataSource.state.collectAsState()
+    val swipeToFavor by App.prefs.topicListSwipeToFavor.flow.collectAsState()
+    val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    val favoredOverrides = remember { mutableStateMapOf<String, Boolean>() }
 
     // Observe the loading state: see ForumResultsList.
     @Suppress("UNUSED_VARIABLE")
@@ -232,13 +241,25 @@ internal fun TopicResultsList(
                         LaunchedEffect(index, state.items.size) {
                             dataSource.loadMoreIfNeeded(index)
                         }
-                        // Plain row since v1.8.3: the swipe-to-favorite
-                        // wrapper (and its star) is gone; see TopicFavor.kt.
-                        TopicRow(
-                            topic = topic,
-                            sharedContainerKey = "topic-details/${topic.id}",
-                            onClick = { navigator.push(topicDetailsRoute(topic)) },
-                        )
+                        SwipeToFavorBox(
+                            onFavor = {
+                                toggleTopicFavor(
+                                    scope = scope,
+                                    view = view,
+                                    topicId = topic.id,
+                                    currentFavored = favoredOverrides[topic.id] ?: topic.isFavored,
+                                    onResult = { favored -> favoredOverrides[topic.id] = favored },
+                                )
+                            },
+                            enabled = swipeToFavor,
+                        ) {
+                            TopicRow(
+                                topic = topic,
+                                isFavored = favoredOverrides[topic.id],
+                                sharedContainerKey = "topic-details/${topic.id}",
+                                onClick = { navigator.push(topicDetailsRoute(topic)) },
+                            )
+                        }
                     }
                     item(key = "footer") { ListFooter(loading = state.isLoading) }
                 }
