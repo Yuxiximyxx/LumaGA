@@ -141,6 +141,11 @@ dependencies {
     // Kyant Backdrop: true liquid-glass backdrop sampling (lens /
     // highlight / shadow) for the tab dock and floating buttons.
     implementation(libs.kyant.backdrop)
+    // Haze: §9.8 progressive top-bar blur only (see TopBarBlur.kt) —
+    // a separate capture from the Kyant chain, which has no
+    // progressive mode and whose bar-slot use is a known crash class.
+    implementation(libs.haze.core)
+    implementation(libs.haze.blur)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Instrumented tests (currently not run in CI; the emulator workflow was

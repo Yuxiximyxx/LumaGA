@@ -48,6 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.model.PlusFeature
 import com.bugenzhao.mnga.model.appScope
 import com.bugenzhao.mnga.model.isAnonymous
@@ -87,34 +90,45 @@ fun ShortMessageListScreen(
         if (dataSource.notLoaded) dataSource.initialLoad()
     }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            SmallTopAppBar(
-                color = Color.Transparent, // v1.8.5: no solid top band
-                title = L.str(context, "Short Messages"),
-                navigationIcon = {
-                    FrostedCircleButton(onClick = { navigator.pop() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            if (checkPlusFeature(PlusFeature.SHORT_MESSAGE)) onNewMessage()
-                        },
-                    ) {
-                        Icon(
-                            Icons.Outlined.AddComment,
-                            contentDescription = L.str(context, "New Short Message"),
-                        )
-                    }
-                },
-            )
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
+                SmallTopAppBar(
+                    color = Color.Transparent, // v1.8.5: no solid top band
+                    title = L.str(context, "Short Messages"),
+                    navigationIcon = {
+                        FrostedCircleButton(onClick = { navigator.pop() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                if (checkPlusFeature(PlusFeature.SHORT_MESSAGE)) onNewMessage()
+                            },
+                        ) {
+                            Icon(
+                                Icons.Outlined.AddComment,
+                                contentDescription = L.str(context, "New Short Message"),
+                            )
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(
+            // §9.8: extends under the top bar; the Scaffold's top
+            // inset moves into the list's own top content padding.
+            Modifier
+                .fillMaxSize()
+                .topBarBlurSource(topBarBlurState)
+                .padding(bottom = padding.calculateBottomPadding()),
+        ) {
             PagedList(
                 dataSource = dataSource,
                 key = { it.id },
@@ -123,7 +137,7 @@ fun ShortMessageListScreen(
                 // conversation must scroll fully clear of the gesture
                 // area — navigation-bar inset + 24dp.
                 contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp, top = 8.dp,
+                    start = 16.dp, end = 16.dp, top = 8.dp + padding.calculateTopPadding(),
                     bottom = WindowInsets.navigationBars.asPaddingValues()
                         .calculateBottomPadding() + 24.dp,
                 ),

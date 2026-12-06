@@ -53,6 +53,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.model.PlusFeature
 import com.bugenzhao.mnga.model.appScope
 import com.bugenzhao.mnga.protos.datamodel.PostContent
@@ -100,10 +103,13 @@ fun ShortMessageDetailsScreen(
     fun replyTarget(): ShortMessage =
         ShortMessage.newBuilder().setId(id).build()
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
             // Miuix 0.8.8 SmallTopAppBar has no subtitle slot; the "#id"
             // subtitle is folded into the list header below (same approach
             // as TopicListScreen).
@@ -127,6 +133,7 @@ fun ShortMessageDetailsScreen(
                     }
                 },
             )
+            }
         },
     ) { padding ->
         val state by dataSource.state.collectAsState()
@@ -147,7 +154,12 @@ fun ShortMessageDetailsScreen(
         PullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = { dataSource.refreshAsync(sleepMillis = 500) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            // §9.8: extends under the top bar; the Scaffold's top
+            // inset moves into the list's own top content padding.
+            modifier = Modifier
+                .fillMaxSize()
+                .topBarBlurSource(topBarBlurState)
+                .padding(bottom = padding.calculateBottomPadding()),
         ) {
             when {
                 dataSource.isInitialLoading || dataSource.notLoaded ->
@@ -157,7 +169,7 @@ fun ShortMessageDetailsScreen(
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item(key = "message-id") {

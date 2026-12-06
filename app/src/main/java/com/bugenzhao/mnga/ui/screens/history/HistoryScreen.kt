@@ -72,9 +72,12 @@ import com.bugenzhao.mnga.protos.service.CacheResponse
 import com.bugenzhao.mnga.ui.components.AdaptiveFooter
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.ErrorPlaceholder
 import com.bugenzhao.mnga.ui.components.ListPlaceholder
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
 import com.bugenzhao.mnga.ui.screens.topiclist.TopicRow
@@ -150,10 +153,13 @@ fun HistoryScreen(navigator: Navigator) {
         displayTopics.filter { topicSubjectFull(it).contains(text) }
     } ?: displayTopics
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
             SmallTopAppBar(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "History"),
@@ -177,9 +183,24 @@ fun HistoryScreen(navigator: Navigator) {
                     }
                 },
             )
+            }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // §9.8: the column extends under the top bar and the list
+        // carries the Scaffold's top inset as its own top content
+        // padding — except while the search field is open: the field
+        // is the column's first child and must stay below the bar, so
+        // the column keeps the top inset itself in that state (the
+        // toggle already re-layouts the page by inserting the field).
+        Column(
+            Modifier
+                .fillMaxSize()
+                .topBarBlurSource(topBarBlurState)
+                .padding(
+                    top = if (searchActive) padding.calculateTopPadding() else 0.dp,
+                    bottom = padding.calculateBottomPadding(),
+                ),
+        ) {
             if (searchActive) {
                 TextField(
                     value = searchText,
@@ -248,7 +269,7 @@ fun HistoryScreen(navigator: Navigator) {
                     else -> LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp + if (searchActive) 0.dp else padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         itemsIndexed(filteredTopics, key = { _, topic -> topic.id }) { _, topic ->

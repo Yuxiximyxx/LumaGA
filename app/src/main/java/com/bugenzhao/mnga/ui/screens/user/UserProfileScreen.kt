@@ -46,6 +46,9 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.root.ScreenBackdropProvider
 import com.bugenzhao.mnga.ui.root.rememberScreenBackdropSourceModifier
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -239,10 +242,13 @@ private fun UserProfileScreenContent(
         if (resolvedUser.isAnonymousUser) L.str(context, "Anonymous User")
         else displayName.ifEmpty { L.str(context, "User Profile") }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
             // Miuix 0.8.8 SmallTopAppBar takes a plain String title and has
             // no subtitle slot; the per-tab subtitle ("%@'s Topics/Posts")
             // is not lost - the same string is already rendered in the list
@@ -269,6 +275,7 @@ private fun UserProfileScreenContent(
                     )
                 },
             )
+            }
         },
     ) { padding ->
         val topicState by topicDataSource.state.collectAsState()
@@ -329,14 +336,20 @@ private fun UserProfileScreenContent(
         PullToRefresh(
             isRefreshing = topicState.isRefreshing || postState.isRefreshing,
             onRefresh = { refresh() },
-            modifier = Modifier.fillMaxSize().padding(padding)
+            // §9.8: extends under the top bar — Haze source outside,
+            // the Kyant screen-backdrop recording inside; the
+            // Scaffold's top inset moves into the list's own top
+            // content padding.
+            modifier = Modifier.fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+                .topBarBlurSource(topBarBlurState)
                 .then(rememberScreenBackdropSourceModifier()),
         ) {
             key(measureEpoch) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(key = "header") {

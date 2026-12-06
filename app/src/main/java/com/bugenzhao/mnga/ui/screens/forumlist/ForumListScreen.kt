@@ -88,6 +88,9 @@ import com.bugenzhao.mnga.protos.datamodel.Forum
 import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.LoadingRow
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
 import com.bugenzhao.mnga.ui.nav.Navigator
@@ -219,20 +222,26 @@ private fun ForumListScreenContent(
         }
     }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            // Transparent since v1.8.5 (no solid top band) — plain
-            // transparent, no sampling layer under the bar and plain
-            // icon buttons: the v1.8.4 glass circles here and
+            // Transparent since v1.8.5 (no solid top band). The bar
+            // itself does not sample: the v1.8.4 glass circles here and
             // v1.8.5's full-bar glass background both sampled this
-            // screen's backdrop from the bar slot, above the recorded
-            // content's top edge — the same wrong-region sampling
-            // that put magnified glyph fragments into the topic
-            // list's header buttons, and the crash class that hit
-            // Favorites / Personal Center in v1.8.5. Reverted to
-            // the v1.8.3 plain form in v1.8.6 (see ScreenBackdrop.kt).
+            // screen's Kyant backdrop from the bar slot, above the
+            // recorded content's top edge — the wrong-region sampling
+            // that put magnified glyph fragments into the topic list's
+            // header buttons, and the crash class that hit Favorites /
+            // Personal Center in v1.8.5. Reverted to the v1.8.3 plain
+            // form in v1.8.6 (see ScreenBackdrop.kt). §9.8 (v1.8.14)
+            // adds the progressive blur AROUND the bar instead: Haze
+            // captures the content subtree itself (TopBarBlur.kt), a
+            // different mechanism from the Kyant texture mapping that
+            // crashed — the bar and its frosted buttons stay
+            // non-sampling and outside the blur's source.
+            TopBarProgressiveBlur(topBarBlurState) {
             TopAppBar(
                 title = "泥坛",
                 color = Color.Transparent,
@@ -309,6 +318,7 @@ private fun ForumListScreenContent(
                     }
                 },
             )
+            }
         },
     ) { padding ->
         // While this tab root is current, its own scrolling content is
@@ -320,7 +330,14 @@ private fun ForumListScreenContent(
         PullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = refresh,
-            modifier = Modifier.fillMaxSize().padding(padding).then(dockSource),
+            // §9.8: extends under the top bar — Haze source outside,
+            // the Kyant dock recording inside, the two chains never
+            // interact; the Scaffold's top inset moves into the
+            // grid's own top content padding.
+            modifier = Modifier.fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+                .topBarBlurSource(topBarBlurState)
+                .then(dockSource),
         ) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -331,7 +348,7 @@ private fun ForumListScreenContent(
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     end = 12.dp,
-                    top = 8.dp,
+                    top = 8.dp + padding.calculateTopPadding(),
                     bottom = tabDockContentBottomPadding(),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),

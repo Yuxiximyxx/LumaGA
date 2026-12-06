@@ -73,6 +73,9 @@ import com.bugenzhao.mnga.protos.service.TopicListResponse
 import com.bugenzhao.mnga.ui.components.ListPlaceholder
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
 import com.bugenzhao.mnga.ui.nav.RouteDestination
@@ -172,25 +175,35 @@ private fun SubforumListScreenContent(navigator: Navigator, forumId: ForumId) {
         }
     }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            SmallTopAppBar(
-                color = Color.Transparent, // v1.8.5: no solid top band
-                title = L.str(context, "Subforums of %@", forumName),
-            )
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
+                SmallTopAppBar(
+                    color = Color.Transparent, // v1.8.5: no solid top band
+                    title = L.str(context, "Subforums of %@", forumName),
+                )
+            }
         },
     ) { padding ->
         PullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = { dataSource.refreshAsync(sleepMillis = 500) },
-            modifier = Modifier.fillMaxSize().padding(padding)
+            // §9.8: extends under the top bar (Haze source outside,
+            // the Kyant screen-backdrop recording inside — the two
+            // chains never interact); the Scaffold's top inset moves
+            // into the list's own top content padding.
+            modifier = Modifier.fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+                .topBarBlurSource(topBarBlurState)
                 .then(rememberScreenBackdropSourceModifier()),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (!tipSeen) {

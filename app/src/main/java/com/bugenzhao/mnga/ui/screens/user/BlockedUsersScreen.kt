@@ -58,7 +58,10 @@ import com.bugenzhao.mnga.storage.BlockWordsStorage
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.InitialAvatar
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.dialogGlassColor
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.util.Haptics
 import com.bugenzhao.mnga.util.L
@@ -87,24 +90,31 @@ fun BlockedUsersScreen(navigator: Navigator) {
         Haptics.play(view, Haptics.NotificationType.SUCCESS)
     }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            SmallTopAppBar(
-                color = Color.Transparent, // v1.8.5: no solid top band
-                title = L.str(context, "Block Management"),
-                navigationIcon = {
-                    FrostedCircleButton(onClick = { navigator.pop() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-            )
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
+                SmallTopAppBar(
+                    color = Color.Transparent, // v1.8.5: no solid top band
+                    title = L.str(context, "Block Management"),
+                    navigationIcon = {
+                        FrostedCircleButton(onClick = { navigator.pop() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .topBarBlurSource(topBarBlurState)
+                .padding(bottom = padding.calculateBottomPadding()),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "privacy-summary") {

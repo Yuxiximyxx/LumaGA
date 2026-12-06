@@ -48,6 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.util.L
@@ -76,25 +79,35 @@ fun ClockInScreen(navigator: Navigator? = null) {
     }
 
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            SmallTopAppBar(
-                color = Color.Transparent, // v1.8.5: no solid top band
-                title = L.str(context, "Clock In"),
-                navigationIcon = {
-                    FrostedCircleButton(onClick = { navigator?.pop() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-            )
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
+                SmallTopAppBar(
+                    color = Color.Transparent, // v1.8.5: no solid top band
+                    title = L.str(context, "Clock In"),
+                    navigationIcon = {
+                        FrostedCircleButton(onClick = { navigator?.pop() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
+        // §9.8 static page: the content does not scroll, so the
+        // layout is untouched — the column only carries the blur
+        // source and the band renders its tint form (§9.8's
+        // static-page allowance), the same face other pages show
+        // at rest.
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .topBarBlurSource(topBarBlurState)
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

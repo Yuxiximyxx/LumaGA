@@ -84,7 +84,10 @@ import androidx.compose.ui.graphics.Color
 import com.bugenzhao.mnga.ui.components.AdaptiveFooter
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.dialogGlassColor
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuHeader
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
@@ -223,18 +226,24 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
         }
     }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
             // A dock tab root since v1.8.0: no back button; the large
             // TopAppBar matches the home tab's title bar.
-            // Transparent since v1.8.5 (no solid top band) — and it
-            // stays PLAIN transparent: v1.8.5 also laid a glass
+            // Transparent since v1.8.5 (no solid top band). The bar
+            // itself must not sample: v1.8.5 laid a Kyant glass
             // background layer sampling this screen's backdrop under
             // the bar, and on device this screen (and Personal
-            // Center) crashed on open. Removed in v1.8.6; the bar
-            // must not sample here (see ScreenBackdrop.kt).
+            // Center) crashed on open; removed in v1.8.6 (see
+            // ScreenBackdrop.kt). §9.8 (v1.8.14) wraps the bar in the
+            // Haze progressive blur instead — Haze captures the
+            // content subtree itself, not the Kyant texture, so the
+            // crash geometry does not transfer; the bar stays
+            // non-sampling.
+            TopBarProgressiveBlur(topBarBlurState) {
             TopAppBar(
                 title = L.str(context, "Favorite Topics"),
                 color = Color.Transparent,
@@ -279,13 +288,20 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
                     }
                 },
             )
+            }
         },
     ) { padding ->
         // Miuix 0.8.8 SmallTopAppBar has no subtitle slot; the current
         // folder name (the old subtitle) is folded into a header label
         // above the list so the information stays on screen.
+        // §9.8 note: the column keeps the Scaffold's top inset — the
+        // folder label is a fixed sub-header in flow, so the list
+        // below it can never scroll into the bar region; the column
+        // still carries the blur source and the band renders its
+        // tint form, the same face other pages show at rest.
         Column(
             Modifier.fillMaxSize().padding(padding)
+                .topBarBlurSource(topBarBlurState)
                 .graphicsLayer { alpha = folderContentAlpha.value },
         ) {
             Text(

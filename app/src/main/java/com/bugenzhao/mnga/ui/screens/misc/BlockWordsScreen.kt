@@ -52,6 +52,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.protos.datamodel.BlockWord
 import com.bugenzhao.mnga.storage.BlockWordsStorage
@@ -96,10 +99,13 @@ fun BlockWordsScreen(navigator: Navigator? = null) {
     }
 
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
             SmallTopAppBar(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Block Contents"),
@@ -120,6 +126,7 @@ fun BlockWordsScreen(navigator: Navigator? = null) {
                     }
                 },
             )
+            }
         },
     ) { padding ->
         if (words.isEmpty() && newWord == null) {
@@ -143,8 +150,16 @@ fun BlockWordsScreen(navigator: Navigator? = null) {
             }
         } else {
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+                // §9.8: extends under the top bar; the Scaffold's top
+                // inset moves into the list's own top content padding.
+                // (The empty state above is a static centered page and
+                // keeps its layout; the band falls back to its tint
+                // there, §9.8's static-page allowance.)
+                Modifier
+                    .fillMaxSize()
+                    .topBarBlurSource(topBarBlurState)
+                    .padding(bottom = padding.calculateBottomPadding()),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (newWord != null) {

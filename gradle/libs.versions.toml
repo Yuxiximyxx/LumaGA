@@ -14,6 +14,7 @@ buglyNative = "3.9.2"
 miuix = "0.8.8"
 sharedNav = "1.0.0-dev09300016"
 kyantBackdrop = "2.0.1"
+haze = "2.0.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -40,6 +41,8 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 miuix = { group = "top.yukonga.miuix.kmp", name = "miuix", version.ref = "miuix" }
 sharednav-navigation = { group = "com.github.Chiu-xaH.SharedNav", name = "navigation-android", version.ref = "sharedNav" }
 kyant-backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "kyantBackdrop" }
+haze-core = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.ref = "miuix" }
 
 [plugins]

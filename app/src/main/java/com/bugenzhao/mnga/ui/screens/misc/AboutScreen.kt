@@ -48,7 +48,10 @@ import com.bugenzhao.mnga.R
 import com.bugenzhao.mnga.model.UpdateState
 import com.bugenzhao.mnga.ui.components.GroupedList
 import com.bugenzhao.mnga.ui.components.GroupedRow
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.liquidGlass
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.root.rememberGlassSettings
 import com.bugenzhao.mnga.util.Constants
@@ -84,6 +87,7 @@ fun AboutScreen(navigator: Navigator? = null) {
     val context = LocalContext.current
     val glass = rememberGlassSettings()
     val backdrop = rememberLayerBackdrop()
+    val topBarBlurState = rememberTopBarBlurState()
     val colors = MiuixTheme.colorScheme
 
     fun open(url: String) {
@@ -94,15 +98,19 @@ fun AboutScreen(navigator: Navigator? = null) {
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            SmallTopAppBar(
-                color = Color.Transparent, // v1.8.5: no solid top band
-                title = L.str(context, "About"),
-                navigationIcon = {
-                    FrostedCircleButton(onClick = { navigator?.pop() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-            )
+            // §9.8: progressive blur under the bar; the frosted back
+            // button stays an independent glass button above it.
+            TopBarProgressiveBlur(topBarBlurState) {
+                SmallTopAppBar(
+                    color = Color.Transparent, // v1.8.5: no solid top band
+                    title = L.str(context, "About"),
+                    navigationIcon = {
+                        FrostedCircleButton(onClick = { navigator?.pop() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
@@ -130,9 +138,16 @@ fun AboutScreen(navigator: Navigator? = null) {
             }
 
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
+                // §9.8: the list extends under the top bar (the
+                // Scaffold's top inset moves into the list's own top
+                // content padding, so the first screenful is unchanged
+                // and scrolled content enters the blur band).
+                Modifier
+                    .fillMaxSize()
+                    .topBarBlurSource(topBarBlurState)
+                    .padding(bottom = padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
             ) {
                 item(key = "header") {
                     Column(

@@ -50,6 +50,9 @@ import com.bugenzhao.mnga.model.PlusFeature
 import com.bugenzhao.mnga.protos.datamodel.AuthInfo
 import com.bugenzhao.mnga.protos.datamodel.User
 import com.bugenzhao.mnga.storage.BlockWordsStorage
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
 import com.bugenzhao.mnga.ui.root.LocalDockBackdrop
@@ -90,20 +93,27 @@ fun PersonalCenterScreen(navigator: Navigator) {
 @Composable
 private fun PersonalCenterScreenContent(navigator: Navigator) {
     val context = LocalContext.current
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
-            // Transparent since v1.8.5 (no solid top band) — and it
-            // stays PLAIN transparent: v1.8.5 also laid a glass
+            // Transparent since v1.8.5 (no solid top band). The bar
+            // itself must not sample: v1.8.5 laid a Kyant glass
             // background layer sampling this screen's backdrop under
             // the bar, and on device this screen (and Favorites)
-            // crashed on open. Removed in v1.8.6; the bar must not
-            // sample here (see ScreenBackdrop.kt).
-            TopAppBar(
-                title = L.str(context, "Personal Center"),
-                color = Color.Transparent,
-            )
+            // crashed on open; removed in v1.8.6 (see
+            // ScreenBackdrop.kt). §9.8 (v1.8.14) wraps the bar in the
+            // Haze progressive blur instead — Haze captures the
+            // content subtree itself, not the Kyant texture, so the
+            // crash geometry does not transfer; the bar stays
+            // non-sampling.
+            TopBarProgressiveBlur(topBarBlurState) {
+                TopAppBar(
+                    title = L.str(context, "Personal Center"),
+                    color = Color.Transparent,
+                )
+            }
         },
     ) { padding ->
         // While this tab root is current, its own scrolling content is
@@ -114,7 +124,15 @@ private fun PersonalCenterScreenContent(navigator: Navigator) {
         )
         PersonalCenterContent(
             navigator = navigator,
-            modifier = Modifier.fillMaxSize().padding(padding).then(dockSource),
+            // §9.8: extends under the top bar — Haze source outside,
+            // the Kyant dock recording inside; the Scaffold's top
+            // inset rides into the content as its list's top
+            // content padding.
+            modifier = Modifier.fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+                .topBarBlurSource(topBarBlurState)
+                .then(dockSource),
+            topContentInset = padding.calculateTopPadding(),
         )
     }
 }
@@ -123,6 +141,10 @@ private fun PersonalCenterScreenContent(navigator: Navigator) {
 private fun PersonalCenterContent(
     navigator: Navigator,
     modifier: Modifier = Modifier,
+    // §9.8: the Scaffold top inset the caller dropped from the layout
+    // padding, re-applied as the list's top content padding so the
+    // first screenful is unchanged and scrolled content underlaps.
+    topContentInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val authInfo by App.authStorage.authInfo.collectAsState()
@@ -137,7 +159,7 @@ private fun PersonalCenterContent(
     LazyColumn(
         modifier.padding(horizontal = 16.dp),
         // Bottom clears the floating tab dock (tab-root screen).
-        contentPadding = PaddingValues(top = 12.dp, bottom = tabDockContentBottomPadding()),
+        contentPadding = PaddingValues(top = 12.dp + topContentInset, bottom = tabDockContentBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Current user card.

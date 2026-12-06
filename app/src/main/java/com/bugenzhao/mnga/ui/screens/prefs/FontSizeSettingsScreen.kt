@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.protos.datamodel.PostContent as PostContentProto
 import com.bugenzhao.mnga.protos.datamodel.Span
@@ -114,8 +117,11 @@ fun FontSizeSettingsScreen(onDismiss: () -> Unit) {
             .build()
     }
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         topBar = {
+            // §9.8: progressive blur under the bar (see TopBarBlur.kt).
+            TopBarProgressiveBlur(topBarBlurState) {
             TopAppBar(
                 title = { Text(L.str(context, "Font Size")) },
                 navigationIcon = {
@@ -138,12 +144,18 @@ fun FontSizeSettingsScreen(onDismiss: () -> Unit) {
                     }
                 },
             )
+            }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            // §9.8: extends under the top bar; the Scaffold's top
+            // inset moves into the list's own top content padding.
+            modifier = Modifier
+                .fillMaxSize()
+                .topBarBlurSource(topBarBlurState)
+                .padding(bottom = padding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp + padding.calculateTopPadding(), bottom = 12.dp),
         ) {
             item(key = "topic-list-font") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
