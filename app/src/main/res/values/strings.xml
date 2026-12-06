@@ -445,7 +445,12 @@
     <string name="close">Close</string>
     <string name="ok">OK</string>
     <string name="source_code">Source Code</string>
-    <string name="an_nga_forum_client">Nitan — a personal fork of Duzc01/LumaGA, originally ported from MNGA.</string>
+    <string name="an_nga_forum_client">Nitan · An NGA forum client</string>
+    <string name="version">Version</string>
+    <string name="system_version">System Version</string>
+    <string name="project">Project</string>
+    <string name="project_address">Project Address</string>
+    <string name="checking">Checking</string>
     <string name="app_name">泥坛</string>
     <string name="font_size">Font Size</string>
     <string name="topic_list_font_size">Topic List</string>

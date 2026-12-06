@@ -442,7 +442,12 @@
     <string name="close">关闭</string>
     <string name="ok">好</string>
     <string name="source_code">开源仓库</string>
-    <string name="an_nga_forum_client">泥坛 —— 基于 Duzc01/LumaGA 的个人 fork，原项目移植自 MNGA。</string>
+    <string name="an_nga_forum_client">泥坛 · 一个 NGA 论坛客户端</string>
+    <string name="version">版本</string>
+    <string name="system_version">系统版本</string>
+    <string name="project">项目</string>
+    <string name="project_address">项目地址</string>
+    <string name="checking">检查中</string>
     <string name="app_name">泥坛</string>
     <string name="font_size">字体大小</string>
     <string name="topic_list_font_size">帖子列表字体</string>
