@@ -152,6 +152,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   the whole scrolling root for the dock) — glass there would be a
  *   consumer inside its own recording, the forbidden geometry.
  *   Same for every in-list row button everywhere.
+ * - v1.8.11 §9.6 promotion: the ban above covers SAMPLING consumers
+ *   only. The layout spec's non-sampling glass clause (frost fill +
+ *   highlight rim, no texture read) is geometry-free, so the plain
+ *   forms the sampling ban left behind — the topic-list header
+ *   circles, the home/favorites top-bar buttons, the subpage back
+ *   buttons — now wear the frostedGlass material via
+ *   FrostedCircleButton, and every dialog / bottom-sheet surface
+ *   takes the matching dialogGlassColor veil. Sampling surfaces are
+ *   unchanged.
  */
 val LocalScreenBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 

@@ -87,7 +87,11 @@ class LumaGAApplication : Application() {
         App.prefs = PreferencesStorage(prefs).also { PreferencesStorage.shared = it }
         // Resolve the launcher icon for the stored choice + current system
         // day/night mode (no-op when the enabled alias already matches).
-        com.bugenzhao.mnga.util.LauncherIconUtil.apply(this, App.prefs.useClassicIcon.value)
+        com.bugenzhao.mnga.util.LauncherIconUtil.apply(
+            this,
+            App.prefs.useClassicIcon.value,
+            App.prefs.iconFollowSystemDayNight.value,
+        )
         App.authStorage = AuthStorage(prefs).also { AuthStorage.shared = it }
         App.plus = PlusModel(prefs).also { PlusModel.shared = it }
         App.blockWords = BlockWordsStorage(prefs).also { BlockWordsStorage.shared = it }
@@ -170,7 +174,11 @@ class LumaGAApplication : Application() {
         // default launcher icon. The classic icon is unaffected, and
         // LauncherIconUtil skips aliases already in the desired state.
         if (App.isInitialized) {
-            com.bugenzhao.mnga.util.LauncherIconUtil.apply(this, App.prefs.useClassicIcon.value)
+            com.bugenzhao.mnga.util.LauncherIconUtil.apply(
+            this,
+            App.prefs.useClassicIcon.value,
+            App.prefs.iconFollowSystemDayNight.value,
+        )
         }
     }
 

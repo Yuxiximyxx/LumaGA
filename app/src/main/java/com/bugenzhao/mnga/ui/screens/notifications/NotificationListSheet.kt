@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.logicCall
 import com.bugenzhao.mnga.protos.datamodel.Notification
@@ -176,7 +177,7 @@ fun NotificationListSheet(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Notifications"),
                 navigationIcon = {
-                    IconButton(onClick = onDismiss) {
+                    FrostedCircleButton(onClick = onDismiss) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = null,

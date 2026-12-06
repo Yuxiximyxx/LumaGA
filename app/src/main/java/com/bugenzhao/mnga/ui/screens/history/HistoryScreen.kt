@@ -70,6 +70,9 @@ import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.CacheRequest
 import com.bugenzhao.mnga.protos.service.CacheResponse
 import com.bugenzhao.mnga.ui.components.AdaptiveFooter
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.ErrorPlaceholder
 import com.bugenzhao.mnga.ui.components.ListPlaceholder
 import com.bugenzhao.mnga.ui.nav.Navigator
@@ -89,6 +92,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HistoryScreen(navigator: Navigator) {
     val context = LocalContext.current
+    val dialogBg = dialogGlassColor()
     val scope = rememberCoroutineScope()
 
     // Entry-scoped ViewModel: the loaded history survives pop-backs
@@ -154,7 +158,7 @@ fun HistoryScreen(navigator: Navigator) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "History"),
                 navigationIcon = {
-                    IconButton(onClick = { navigator.pop() }) {
+                    FrostedCircleButton(onClick = { navigator.pop() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = null,
@@ -162,7 +166,7 @@ fun HistoryScreen(navigator: Navigator) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { searchActive = !searchActive }) {
+                    FrostedCircleButton(onClick = { searchActive = !searchActive }) {
                         Icon(
                             Icons.Outlined.Search,
                             contentDescription = L.str(context, "Search History"),
@@ -276,7 +280,7 @@ fun HistoryScreen(navigator: Navigator) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(16.dp))
                                             .background(MiuixTheme.colorScheme.errorContainer)
                                             .padding(horizontal = 20.dp),
                                         contentAlignment = alignment,
@@ -318,24 +322,18 @@ fun HistoryScreen(navigator: Navigator) {
             show = true,
             title = L.str(context, "Are you sure to clear the cache?"),
             summary = L.str(context, "Topic Histories"),
+            backgroundColor = dialogBg,
             onDismissRequest = { showingClearConfirmation = false },
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(
-                    text = L.str(context, "Cancel"),
-                    onClick = { showingClearConfirmation = false },
-                )
-                TextButton(
-                    text = L.str(context, "Clear"),
-                    onClick = {
-                        showingClearConfirmation = false
-                        clearHistory()
-                    },
-                )
-            }
+            DialogConfirmRow(
+                cancelText = L.str(context, "Cancel"),
+                confirmText = L.str(context, "Clear"),
+                onCancel = { showingClearConfirmation = false },
+                onConfirm = {
+                    showingClearConfirmation = false
+                    clearHistory()
+                },
+            )
         }
     }
 }

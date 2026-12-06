@@ -78,6 +78,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.model.NavigationIdentifier
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.SwipeToFavorBox
 import com.bugenzhao.mnga.ui.components.toggleTopicFavor
 import com.bugenzhao.mnga.ui.components.GlassButton
@@ -543,7 +544,8 @@ private fun TopicListScreenContent(
                         orderOrDefault == TopicListOrder.LAST_POST,
                     onClick = {
                         if (mode == TopicListMode.NORMAL) {
-                            order = TopicListOrder.LAST_POST
+                            App.prefs.defaultTopicListOrderRaw.value =
+                                TopicListOrder.LAST_POST.raw
                         } else {
                             navigator.pop()
                         }
@@ -555,7 +557,8 @@ private fun TopicListScreenContent(
                         orderOrDefault == TopicListOrder.POST_DATE,
                     onClick = {
                         if (mode == TopicListMode.NORMAL) {
-                            order = TopicListOrder.POST_DATE
+                            App.prefs.defaultTopicListOrderRaw.value =
+                                TopicListOrder.POST_DATE.raw
                         } else {
                             navigator.pop()
                         }
@@ -782,16 +785,11 @@ private fun TopicListRoundButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(MiuixTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
+    // v1.8.11: the plain v1.8.3 circle becomes the §9.6 non-sampling
+    // frosted material (frostedGlass via FrostedCircleButton) — the
+    // v1.8.6 sampling ban stands, but the spec's non-sampling glass
+    // (frost fill + highlight rim) needs no texture at all.
+    FrostedCircleButton(onClick = onClick, content = content)
 }
 
 /**

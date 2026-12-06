@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.model.PlusFeature
 import com.bugenzhao.mnga.model.appScope
 import com.bugenzhao.mnga.model.isAnonymous
@@ -94,7 +95,7 @@ fun ShortMessageListScreen(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Short Messages"),
                 navigationIcon = {
-                    IconButton(onClick = { navigator.pop() }) {
+                    FrostedCircleButton(onClick = { navigator.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },

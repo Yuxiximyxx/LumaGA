@@ -82,6 +82,9 @@ import com.bugenzhao.mnga.protos.service.TopicFavorRequest
 import com.bugenzhao.mnga.protos.service.TopicFavorResponse
 import androidx.compose.ui.graphics.Color
 import com.bugenzhao.mnga.ui.components.AdaptiveFooter
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuHeader
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
@@ -134,6 +137,9 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
+    // §9.6 non-sampling glass for this screen's dialogs (hoisted: the
+    // dialog calls sit inside conditional branches below).
+    val dialogBg = dialogGlassColor()
 
     val favoritesVM: FavoritesViewModel = viewModel()
     val foldersModel = favoritesVM.foldersModel
@@ -236,7 +242,7 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
                     // Box anchor so the folder popup attaches to this
                     // button (phase 3 Miuix menu anchoring).
                     Box {
-                        IconButton(onClick = { folderMenuExpanded = true }) {
+                        FrostedCircleButton(onClick = { folderMenuExpanded = true }) {
                             Icon(
                                 if (currentFolder?.isDefault == true) {
                                     Icons.Outlined.FolderOpen
@@ -308,6 +314,7 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
         WindowDialog(
             show = true,
             title = L.str(context, "Rename Folder"),
+            backgroundColor = dialogBg,
             onDismissRequest = { showingRename = false },
         ) {
             TextField(
@@ -340,6 +347,7 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
         WindowDialog(
             show = true,
             title = L.str(context, "New Folder"),
+            backgroundColor = dialogBg,
             onDismissRequest = { showingCreate = false },
         ) {
             TextField(
@@ -380,24 +388,19 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
         WindowDialog(
             show = true,
             title = L.str(context, "Delete the folder and all its topics?"),
+            backgroundColor = dialogBg,
             onDismissRequest = { showingDeleteConfirmation = false },
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(
-                    text = L.str(context, "Cancel"),
-                    onClick = { showingDeleteConfirmation = false },
-                )
-                TextButton(
-                    text = L.str(context, "Delete"),
-                    onClick = {
-                        modifyCurrent { it.setDelete(true) }
-                        showingDeleteConfirmation = false
-                    },
-                )
-            }
+            DialogConfirmRow(
+                cancelText = L.str(context, "Cancel"),
+                confirmText = L.str(context, "Delete"),
+                onCancel = { showingDeleteConfirmation = false },
+                onConfirm = {
+                    modifyCurrent { it.setDelete(true) }
+                    showingDeleteConfirmation = false
+                },
+                dangerConfirm = true,
+            )
         }
     }
 }
@@ -641,7 +644,7 @@ private fun FavoriteTopicList(folder: FavoriteTopicFolder, navigator: Navigator)
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(MiuixTheme.colorScheme.errorContainer)
                                     .padding(horizontal = 20.dp),
                                 contentAlignment = Alignment.CenterEnd,

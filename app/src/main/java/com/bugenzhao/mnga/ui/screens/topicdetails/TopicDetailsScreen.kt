@@ -120,6 +120,7 @@ import com.bugenzhao.mnga.protos.service.TopicDetailsRequest
 import com.bugenzhao.mnga.protos.service.TopicDetailsResponse
 import com.bugenzhao.mnga.protos.service.UpdateTopicProgressRequest
 import com.bugenzhao.mnga.storage.TopicResumeFrom
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.DateTimeText
 import com.bugenzhao.mnga.ui.components.FrostedGlassButton
 import com.bugenzhao.mnga.ui.components.frostedGlass
@@ -833,7 +834,7 @@ private fun TopicDetailsScreenContent(
                     .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { navigator.pop() }) {
+                FrostedCircleButton(onClick = { navigator.pop() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                 }
                 // v1.8.4: the title area doubles as a jump entry —
@@ -2132,7 +2133,7 @@ private fun ReplyChainOverlay(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onDismiss) {
+                    FrostedCircleButton(onClick = onDismiss) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                     Text(
@@ -2140,7 +2141,7 @@ private fun ReplyChainOverlay(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { resolver.resetFailures() }) {
+                    FrostedCircleButton(onClick = { resolver.resetFailures() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null)
                     }
                 }

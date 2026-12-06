@@ -55,7 +55,10 @@ import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.protos.datamodel.BlockWord
 import com.bugenzhao.mnga.storage.BlockWordsStorage
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.InitialAvatar
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.util.Haptics
 import com.bugenzhao.mnga.util.L
@@ -65,6 +68,7 @@ import com.bugenzhao.mnga.util.L
 @Composable
 fun BlockedUsersScreen(navigator: Navigator) {
     val context = LocalContext.current
+    val dialogBg = dialogGlassColor()
     val view = LocalView.current
     val storage = App.blockWords
     val words by storage.words.collectAsState()
@@ -91,7 +95,7 @@ fun BlockedUsersScreen(navigator: Navigator) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Block Management"),
                 navigationIcon = {
-                    IconButton(onClick = { navigator.pop() }) {
+                    FrostedCircleButton(onClick = { navigator.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
@@ -140,27 +144,21 @@ fun BlockedUsersScreen(navigator: Navigator) {
             show = true,
             title = L.str(context, "Unblock All Users?"),
             summary = L.str(context, "Their topics and replies will be visible again."),
+            backgroundColor = dialogBg,
             onDismissRequest = { confirmUnblockAll = false },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Outlined.Shield, contentDescription = null)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        text = L.str(context, "Cancel"),
-                        onClick = { confirmUnblockAll = false },
-                    )
-                    TextButton(
-                        text = L.str(context, "Unblock All"),
-                        onClick = {
-                            blockedUsers.forEach { storage.remove(it.word) }
-                            Haptics.play(view, Haptics.NotificationType.SUCCESS)
-                            confirmUnblockAll = false
-                        },
-                    )
-                }
+                DialogConfirmRow(
+                    cancelText = L.str(context, "Cancel"),
+                    confirmText = L.str(context, "Unblock All"),
+                    onCancel = { confirmUnblockAll = false },
+                    onConfirm = {
+                        blockedUsers.forEach { storage.remove(it.word) }
+                        Haptics.play(view, Haptics.NotificationType.SUCCESS)
+                        confirmUnblockAll = false
+                    },
+                )
             }
         }
     }

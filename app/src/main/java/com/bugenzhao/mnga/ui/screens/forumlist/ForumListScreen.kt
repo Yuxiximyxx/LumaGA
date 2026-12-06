@@ -86,6 +86,7 @@ import com.bugenzhao.mnga.model.PlusFeature
 import com.bugenzhao.mnga.model.PlusModel
 import com.bugenzhao.mnga.protos.datamodel.Forum
 import com.bugenzhao.mnga.protos.service.AsyncRequest
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.LoadingRow
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
@@ -239,7 +240,7 @@ private fun ForumListScreenContent(
                     // v1.8.2: home-forum customization lives at the home
                     // tab's top-left now (was Settings-only before).
                     if (!editMode) {
-                        IconButton(onClick = { showHomeForumPicker = true }) {
+                        FrostedCircleButton(onClick = { showHomeForumPicker = true }) {
                             Icon(
                                 Icons.Outlined.Tune,
                                 contentDescription = L.str(context, "Home Forum"),
@@ -256,7 +257,7 @@ private fun ForumListScreenContent(
                     }
                     val showBell = unreadCount > 0
                     if (showBell) {
-                        IconButton(onClick = { navigator.push(Route.Notifications) }) {
+                        FrostedCircleButton(onClick = { navigator.push(Route.Notifications) }) {
                             BadgedBox(badge = { Badge { Text(unreadCount.toString()) } }) {
                                 Icon(
                                     Icons.Outlined.Notifications,
@@ -265,7 +266,7 @@ private fun ForumListScreenContent(
                             }
                         }
                     }
-                    IconButton(onClick = { navigator.push(Route.GlobalSearch()) }) {
+                    FrostedCircleButton(onClick = { navigator.push(Route.GlobalSearch()) }) {
                         Icon(
                             Icons.Outlined.Search,
                             contentDescription = L.str(context, "Search"),
@@ -273,7 +274,7 @@ private fun ForumListScreenContent(
                     }
                     // "More" menu on the far right, holding the forum filters.
                     Box {
-                        IconButton(onClick = { moreMenuExpanded = true }) {
+                        FrostedCircleButton(onClick = { moreMenuExpanded = true }) {
                             Icon(
                                 Icons.Outlined.MoreVert,
                                 contentDescription = L.str(context, "More"),

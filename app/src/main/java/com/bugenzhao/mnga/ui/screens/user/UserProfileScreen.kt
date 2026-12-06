@@ -45,6 +45,7 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.root.ScreenBackdropProvider
 import com.bugenzhao.mnga.ui.root.rememberScreenBackdropSourceModifier
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -250,7 +251,7 @@ private fun UserProfileScreenContent(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = title,
                 navigationIcon = {
-                    IconButton(onClick = { navigator.pop() }) {
+                    FrostedCircleButton(onClick = { navigator.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },

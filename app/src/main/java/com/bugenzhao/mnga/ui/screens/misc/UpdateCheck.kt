@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.model.UpdateModel
 import com.bugenzhao.mnga.model.UpdateState
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.GroupedRow
 import com.bugenzhao.mnga.ui.components.RowChevron
 import com.bugenzhao.mnga.util.AppUpdate
@@ -84,6 +86,7 @@ private fun DialogButtonRow(
 @Composable
 fun UpdateFlowDialogs() {
     val context = LocalContext.current
+    val dialogBg = dialogGlassColor()
     val model = App.update
     val state by model.state.collectAsState()
 
@@ -95,6 +98,7 @@ fun UpdateFlowDialogs() {
         is UpdateState.UpToDate ->
             WindowDialog(
                 show = true,
+                backgroundColor = dialogBg,
                 title = L.str(context, "You're up to date"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -112,6 +116,7 @@ fun UpdateFlowDialogs() {
         is UpdateState.Available ->
             WindowDialog(
                 show = true,
+                backgroundColor = dialogBg,
                 title = L.str(context, "New Version Available"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -139,23 +144,19 @@ fun UpdateFlowDialogs() {
                             )
                         }
                     }
-                    DialogButtonRow {
-                        TextButton(
-                            text = L.str(context, "Later"),
-                            onClick = { model.reset() },
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        TextButton(
-                            text = L.str(context, "Download & Install"),
-                            onClick = { model.download(current.release) },
-                        )
-                    }
+                    DialogConfirmRow(
+                        cancelText = L.str(context, "Later"),
+                        confirmText = L.str(context, "Download & Install"),
+                        onCancel = { model.reset() },
+                        onConfirm = { model.download(current.release) },
+                    )
                 }
             }
 
         is UpdateState.Downloading ->
             WindowDialog(
                 show = true,
+                backgroundColor = dialogBg,
                 title = L.str(context, "Downloading Update"),
                 // Only the explicit Cancel button aborts the download.
                 onDismissRequest = {},
@@ -198,28 +199,25 @@ fun UpdateFlowDialogs() {
         is UpdateState.Downloaded ->
             WindowDialog(
                 show = true,
+                backgroundColor = dialogBg,
                 title = L.str(context, "Download Complete"),
                 onDismissRequest = { model.reset() },
             ) {
                 Column {
                     Text("泥坛 ${current.release.version}")
-                    DialogButtonRow {
-                        TextButton(
-                            text = L.str(context, "Later"),
-                            onClick = { model.reset() },
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        TextButton(
-                            text = L.str(context, "Install"),
-                            onClick = { model.install(current.release, current.file) },
-                        )
-                    }
+                    DialogConfirmRow(
+                        cancelText = L.str(context, "Later"),
+                        confirmText = L.str(context, "Install"),
+                        onCancel = { model.reset() },
+                        onConfirm = { model.install(current.release, current.file) },
+                    )
                 }
             }
 
         is UpdateState.NeedsInstallPermission ->
             WindowDialog(
                 show = true,
+                backgroundColor = dialogBg,
                 title = L.str(context, "Permission Required"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -244,6 +242,7 @@ fun UpdateFlowDialogs() {
             val noAsset = current.message == UpdateModel.NO_ASSET
             WindowDialog(
                 show = true,
+                backgroundColor = dialogBg,
                 title = if (release == null) {
                     L.str(context, "Update Check Failed")
                 } else {

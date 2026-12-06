@@ -205,6 +205,10 @@ class PreferencesStorage(private val prefs: SharedPreferences) {
     val directoryShowFavorites = boolPref("directoryShowFavorites", true)
     val alwaysShareImageAsFile = boolPref("alwaysShareImageAsFile", false)
     val useClassicIcon = boolPref("useClassicIcon", false)
+
+    /** Default launcher icon follows the system day/night mode (v1.8.9
+     * behavior, switchable since v1.8.11; off pins the day alias). */
+    val iconFollowSystemDayNight = boolPref("iconFollowSystemDayNight", true)
     val downloadDirectoryUri = stringPref("downloadDirectoryUri", "")
 
     // 实验室功能：签到

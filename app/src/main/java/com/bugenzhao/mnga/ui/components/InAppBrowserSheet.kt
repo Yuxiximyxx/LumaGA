@@ -49,7 +49,7 @@ fun InAppBrowserSheet(uri: Uri, onDismiss: () -> Unit) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = uri.host ?: "",
                 navigationIcon = {
-                    IconButton(onClick = onDismiss) {
+                    FrostedCircleButton(onClick = onDismiss) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },

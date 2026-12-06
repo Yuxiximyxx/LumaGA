@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.BuildConfig
 import com.bugenzhao.mnga.R
@@ -68,7 +69,7 @@ fun AboutScreen(navigator: Navigator? = null) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "About"),
                 navigationIcon = {
-                    IconButton(onClick = { navigator?.pop() }) {
+                    FrostedCircleButton(onClick = { navigator?.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },

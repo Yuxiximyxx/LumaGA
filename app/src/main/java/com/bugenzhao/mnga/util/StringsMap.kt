@@ -377,6 +377,7 @@ object StringsMap {
         "Multicolor Subject" to "multicolor_subject",
         "Sync Favorites" to "sync_favorites",
         "Use NGA Classic Icon" to "use_nga_classic_icon",
+        "Launcher Icon Follows System Day/Night" to "launcher_icon_follows_system_day_night",
         "Compact Topic List" to "compact_topic_list",
         "Back" to "back",
         "Sync Favorite Forums" to "sync_favorite_forums",

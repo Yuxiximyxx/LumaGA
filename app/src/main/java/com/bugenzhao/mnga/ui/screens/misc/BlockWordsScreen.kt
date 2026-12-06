@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.protos.datamodel.BlockWord
 import com.bugenzhao.mnga.storage.BlockWordsStorage
@@ -103,7 +104,7 @@ fun BlockWordsScreen(navigator: Navigator? = null) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Block Contents"),
                 navigationIcon = {
-                    IconButton(onClick = { navigator?.pop() }) {
+                    FrostedCircleButton(onClick = { navigator?.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },

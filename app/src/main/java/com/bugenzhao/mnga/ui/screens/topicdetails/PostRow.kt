@@ -98,6 +98,7 @@ import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.PostVoteRequest
 import com.bugenzhao.mnga.protos.service.PostVoteResponse
 import com.bugenzhao.mnga.storage.BlockWordsStorage
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.AvatarImage
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuDivider
@@ -411,7 +412,7 @@ private fun PostAttachmentsSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    SuperBottomSheet(show = true, onDismissRequest = onDismiss) {
+    SuperBottomSheet(show = true, backgroundColor = dialogGlassColor(), onDismissRequest = onDismiss) {
         AttachmentsView(
             attachments = post.attachmentsList,
             onViewImage = { urls, current ->

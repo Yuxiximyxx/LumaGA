@@ -154,6 +154,15 @@ fun Modifier.liquidGlass(
  * device (v1.8.7 still showed it). The veil now has a per-scheme
  * opacity floor of ~0.9, so the disc reads as one uniform milky
  * circle and nothing beneath it can show a shape through it.
+ *
+ * v1.8.11 §9.6 finish: on top of the dense veil, a vertical sheen
+ * gradient (bright at the top edge, gone by mid-height) stands in for
+ * the specular highlight a sampled lens would produce, and the rim
+ * becomes a matching vertical gradient — brightest at the top,
+ * faintest at the bottom — so the disc reads as lit glass and keeps
+ * contrast against the flat page color around it. Still no sampling,
+ * no refraction: frost + highlight only, per the spec's non-sampling
+ * glass clause.
  */
 fun Modifier.frostedGlass(
     shape: Shape,
@@ -171,15 +180,74 @@ fun Modifier.frostedGlass(
         },
     ).coerceAtMost(0.97f)
     val frost = tint.copy(alpha = frostAlpha)
-    val rim = when (scheme) {
-        DockScheme.Dark -> Color.White.copy(alpha = 0.28f)
-        DockScheme.Light -> Color.White.copy(alpha = 0.55f)
-        DockScheme.Classic -> Color.White.copy(alpha = 0.5f)
+    val (rimTop, rimMid, rimBottom, sheenTop) = when (scheme) {
+        DockScheme.Dark -> listOf(0.38f, 0.18f, 0.08f, 0.10f)
+        DockScheme.Light -> listOf(0.70f, 0.45f, 0.25f, 0.18f)
+        DockScheme.Classic -> listOf(0.65f, 0.42f, 0.22f, 0.16f)
     }
+    val rimBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Color.White.copy(alpha = rimTop),
+        0.5f to Color.White.copy(alpha = rimMid),
+        1f to Color.White.copy(alpha = rimBottom),
+    )
+    val sheenBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Color.White.copy(alpha = sheenTop),
+        0.55f to Color.Transparent,
+        1f to Color.Transparent,
+    )
     return this
         .shadow(shadowRadius, shape, clip = false)
         .background(frost, shape)
-        .border(1.dp, rim, shape)
+        .background(sheenBrush, shape)
+        .border(1.dp, rimBrush, shape)
+}
+
+/**
+ * The §9.6 non-sampling glass color for dialog and bottom-sheet
+ * surfaces: the same veil hue as [frostedGlass] at a dialog-grade
+ * opacity, so a Miuix dialog (a separate window that can never sample
+ * the app's backdrop recording) reads as frosted glass over its dim
+ * scrim instead of a flat solid panel. Pass as the component's
+ * `backgroundColor`. Call once per host composable — the underlying
+ * settings subscription must not sit inside a conditional branch.
+ */
+@Composable
+fun dialogGlassColor(): Color {
+    val glass = com.bugenzhao.mnga.ui.root.rememberGlassSettings()
+    val alpha = when (glass.scheme) {
+        DockScheme.Dark -> 0.88f
+        DockScheme.Light -> 0.92f
+        DockScheme.Classic -> 0.92f
+    }
+    return glassTintBase(glass.scheme).copy(alpha = alpha)
+}
+
+/**
+ * A top-bar circle button on the non-sampling [frostedGlass] material
+ * (§9.6): the shared form for header buttons that sit outside — or
+ * above — any backdrop recording (topic-list header, tab-root top
+ * bars, subpage back buttons). The circle owns its click and holds a
+ * bare icon, the stack proven on the topic-details header pair.
+ */
+@Composable
+fun FrostedCircleButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val glass = com.bugenzhao.mnga.ui.root.rememberGlassSettings()
+    Box(
+        modifier
+            .size(size)
+            .frostedGlass(CircleShape, glass.spec, glass.scheme, shadowRadius = 8.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
 }
 
 /**

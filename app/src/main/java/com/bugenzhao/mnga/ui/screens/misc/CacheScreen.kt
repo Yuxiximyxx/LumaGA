@@ -44,7 +44,10 @@ import com.bugenzhao.mnga.protos.datamodel.CacheType
 import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.CacheRequest
 import com.bugenzhao.mnga.protos.service.CacheResponse
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.GroupedList
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.util.Haptics
 import com.bugenzhao.mnga.util.L
@@ -151,7 +154,7 @@ fun CacheScreen(navigator: Navigator? = null) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Cache Management"),
                 navigationIcon = {
-                    IconButton(onClick = { navigator?.pop() }) {
+                    FrostedCircleButton(onClick = { navigator?.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
@@ -307,27 +310,18 @@ private fun ClearCacheDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     WindowDialog(
         show = true,
         title = L.str(context, "Are you sure to clear the cache?"),
+        backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
         Column {
             Text(L.str(context, "This will take a while."))
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(
-                    text = L.str(context, "Cancel"),
-                    onClick = onDismiss,
-                )
-                Spacer(Modifier.size(8.dp))
-                TextButton(
-                    text = L.str(context, "Clear"),
-                    onClick = onConfirm,
-                    colors = ButtonDefaults.textButtonColors(
-                        textColor = MiuixTheme.colorScheme.error,
-                    ),
-                )
-            }
+            DialogConfirmRow(
+                cancelText = L.str(context, "Cancel"),
+                confirmText = L.str(context, "Clear"),
+                onCancel = onDismiss,
+                onConfirm = onConfirm,
+                dangerConfirm = true,
+            )
         }
     }
 }

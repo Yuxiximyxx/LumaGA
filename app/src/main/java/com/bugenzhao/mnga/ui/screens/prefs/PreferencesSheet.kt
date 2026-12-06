@@ -67,6 +67,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
+import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.BuildConfig
 import com.bugenzhao.mnga.protos.datamodel.Device
@@ -155,6 +157,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
     val useInAppSafari by prefs.useInAppSafari.flow.collectAsState()
     val alwaysShareImageAsFile by prefs.alwaysShareImageAsFile.flow.collectAsState()
     val useClassicIcon by prefs.useClassicIcon.flow.collectAsState()
+    val iconFollowDayNight by prefs.iconFollowSystemDayNight.flow.collectAsState()
     val downloadDirectoryUri by prefs.downloadDirectoryUri.flow.collectAsState()
     val compactTopicList by prefs.topicListRowStyle.flow.collectAsState()
     val clockInEnabled by prefs.clockInEnabled.flow.collectAsState()
@@ -286,7 +289,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Settings"),
                 navigationIcon = {
-                    IconButton(onClick = { dismiss() }) {
+                    FrostedCircleButton(onClick = { dismiss() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = L.str(context, "Done"),
@@ -406,6 +409,8 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                         title = L.str(context, "Glass Debug: Raw Sample"),
                         checked = glassDebugShowSample,
                         onChange = { prefs.glassDebugShowSample.value = it },
+                    )
+                    PickerRow(
                         title = L.str(context, "Font Size"),
                         valueLabel = fontSizeSummaryLabel(
                             context,
@@ -442,6 +447,14 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                         onChange = { next ->
                             prefs.useClassicIcon.value = next
                             applyLauncherIcon(context, next)
+                        },
+                    )
+                    SwitchRow(
+                        title = L.str(context, "Launcher Icon Follows System Day/Night"),
+                        checked = iconFollowDayNight,
+                        onChange = { next ->
+                            prefs.iconFollowSystemDayNight.value = next
+                            applyLauncherIcon(context, useClassicIcon)
                         },
                     )
                     // v1.8.1: the home tab can point at any forum; the
@@ -939,6 +952,7 @@ private fun <T> PickerDialog(
     WindowDialog(
         show = true,
         title = title,
+        backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -1077,8 +1091,14 @@ private fun themeColorDot(color: ThemeColor): Color {
  * Switches the home-screen launcher icon (Settings -> Use NGA Classic
  * Icon). Delegates to [com.bugenzhao.mnga.util.LauncherIconUtil], which
  * owns the three launcher aliases: the classic icon wins when chosen;
- * otherwise the default icon follows the system day/night mode.
+ * otherwise the default icon follows the system day/night mode while
+ * the follow switch (Settings -> Launcher Icon Follows System
+ * Day/Night, default on) allows it.
  */
 private fun applyLauncherIcon(context: android.content.Context, useNGA: Boolean) {
-    com.bugenzhao.mnga.util.LauncherIconUtil.apply(context, useNGA)
+    com.bugenzhao.mnga.util.LauncherIconUtil.apply(
+        context,
+        useNGA,
+        com.bugenzhao.mnga.App.prefs.iconFollowSystemDayNight.value,
+    )
 }

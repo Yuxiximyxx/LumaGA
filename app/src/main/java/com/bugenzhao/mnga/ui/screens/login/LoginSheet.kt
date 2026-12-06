@@ -51,6 +51,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bugenzhao.mnga.App
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
 import com.bugenzhao.mnga.protos.datamodel.AuthInfo
@@ -140,6 +141,7 @@ private fun clearLoginCookies() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginSheet(onDismiss: () -> Unit) {
+    val dialogBg = dialogGlassColor()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -402,6 +404,7 @@ fun LoginSheet(onDismiss: () -> Unit) {
         WindowDialog(
             show = true,
             title = L.str(context, "From NGA"),
+            backgroundColor = dialogBg,
             summary = message + "\n\n" + L.str(context, "LumaGA Login Notice"),
             onDismissRequest = {
                 result.confirm()

@@ -83,7 +83,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.logicCallAsync
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
 import com.bugenzhao.mnga.model.ContentEditorModel
 import com.bugenzhao.mnga.model.GenericPostModel
@@ -152,6 +154,7 @@ private fun GenericEditorSheet(
     val ctx by model.context.collectAsState()
     val isSending by model.isSending.collectAsState()
     val showEditor by model.showEditor.collectAsState()
+    val dialogBg = dialogGlassColor()
     var showDiscardDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(showEditor) { if (!showEditor) onDismiss() }
@@ -261,6 +264,7 @@ private fun GenericEditorSheet(
     // and insideMargin is zeroed so the content keeps its own 20.dp padding.
     SuperBottomSheet(
         show = true,
+        backgroundColor = dialogBg,
         onDismissRequest = {
             model.editorDismissed()
             onDismiss()
@@ -462,29 +466,20 @@ private fun GenericEditorSheet(
             show = true,
             title = L.str(context, "Discard the draft?"),
             summary = L.str(context, "Save the draft by swiping down to dismiss the editor."),
+            backgroundColor = dialogBg,
             onDismissRequest = { showDiscardDialog = false },
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(
-                    text = L.str(context, "Cancel"),
-                    onClick = { showDiscardDialog = false },
-                )
-                Spacer(Modifier.width(8.dp))
-                TextButton(
-                    text = L.str(context, "Discard"),
-                    onClick = {
-                        showDiscardDialog = false
-                        model.discardCurrentContext()
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        textColor = MiuixTheme.colorScheme.error,
-                    ),
-                )
-            }
+            DialogConfirmRow(
+                cancelText = L.str(context, "Cancel"),
+                confirmText = L.str(context, "Discard"),
+                onCancel = { showDiscardDialog = false },
+                onConfirm = {
+                    showDiscardDialog = false
+                    model.discardCurrentContext()
+                    onDismiss()
+                },
+                dangerConfirm = true,
+            )
         }
     }
 }

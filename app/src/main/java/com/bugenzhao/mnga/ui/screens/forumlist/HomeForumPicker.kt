@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bugenzhao.mnga.App
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.util.L
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.RadioButton
@@ -74,6 +75,7 @@ fun HomeForumPickerDialog(onDismiss: () -> Unit) {
     WindowDialog(
         show = true,
         title = L.str(context, "Home Forum"),
+        backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
         Column {

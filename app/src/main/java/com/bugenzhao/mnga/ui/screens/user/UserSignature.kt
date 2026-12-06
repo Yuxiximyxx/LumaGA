@@ -42,6 +42,8 @@ import com.bugenzhao.mnga.protos.datamodel.PostContent
 import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.UserSignatureUpdateRequest
 import com.bugenzhao.mnga.protos.service.UserSignatureUpdateResponse
+import com.bugenzhao.mnga.ui.components.DialogConfirmRow
+import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.util.L
 import kotlinx.coroutines.CoroutineScope
 
@@ -137,6 +139,7 @@ fun SignatureEditorSheet(
     val context = LocalContext.current
     val ctx by model.context.collectAsState()
     val isSending by model.isSending.collectAsState()
+    val dialogBg = dialogGlassColor()
     var showDiscardDialog by remember { mutableStateOf(false) }
 
     val text = ctx?.content ?: ""
@@ -148,6 +151,7 @@ fun SignatureEditorSheet(
     SuperBottomSheet(
         show = true,
         title = L.str(context, "Edit Signature"),
+        backgroundColor = dialogBg,
         onDismissRequest = {
             model.editorDismissed()
             onDismiss()
@@ -206,28 +210,20 @@ fun SignatureEditorSheet(
             show = true,
             title = L.str(context, "Discard the draft?"),
             summary = L.str(context, "Save the draft by swiping down to dismiss the editor."),
+            backgroundColor = dialogBg,
             onDismissRequest = { showDiscardDialog = false },
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(
-                    text = L.str(context, "Cancel"),
-                    onClick = { showDiscardDialog = false },
-                )
-                TextButton(
-                    text = L.str(context, "Discard"),
-                    onClick = {
-                        showDiscardDialog = false
-                        model.discardCurrentContext()
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        textColor = MiuixTheme.colorScheme.error,
-                    ),
-                )
-            }
+            DialogConfirmRow(
+                cancelText = L.str(context, "Cancel"),
+                confirmText = L.str(context, "Discard"),
+                onCancel = { showDiscardDialog = false },
+                onConfirm = {
+                    showDiscardDialog = false
+                    model.discardCurrentContext()
+                    onDismiss()
+                },
+                dangerConfirm = true,
+            )
         }
     }
 }
