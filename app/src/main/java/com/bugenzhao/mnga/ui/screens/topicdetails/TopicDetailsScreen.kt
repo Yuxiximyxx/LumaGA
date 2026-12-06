@@ -1016,8 +1016,12 @@ private fun TopicDetailsScreenContent(
                         // the same editor path as the round glass reply
                         // button below — it used to focus the inline
                         // reply bar, which this version removed.
+                        // v1.8.13: that path is now replyTopic(topic)
+                        // on both entries — see the button's post-mortem
+                        // below (the OP post's fid is not trusted as
+                        // the action's forum id).
                         onReply = if (onlyPostId == null && !mock && first != null) {
-                            { first?.let { onPostAction?.invoke(PostRowAction.REPLY, it) } }
+                            { editor?.replyTopic(topic) }
                         } else null,
                         onGotoTopic = if (onlyPostId != null && topic.id.isNotEmpty()) {
                             {
@@ -1247,30 +1251,45 @@ private fun TopicDetailsScreenContent(
             // unblurred fill let the content beneath (and the disc's
             // own shadow) show shapes through it.
             // Same size, position and tap path as v1.8.6: no input of
-            // its own, a tap opens the full editor replying to the OP
-            // via the standard post-action path (EditorController
-            // .reply), whose post-send reload is the sentContext
-            // effect at the top of this screen.
+            // its own, a tap opens the full editor replying to the
+            // topic (EditorController.replyTopic since v1.8.13 — see
+            // the onClick post-mortem), whose post-send reload is the
+            // sentContext effect at the top of this screen.
             FrostedGlassButton(
                 spec = glass.spec,
                 scheme = glass.scheme,
                 onClick = {
-                    // v1.8.12: call the editor controller directly.
-                    // This is exactly the REPLY branch of [onPostAction]
-                    // (controller.reply), but the button's visibility
-                    // keys off [editor] itself while the tap used to be
-                    // forwarded through the remembered [onPostAction]
-                    // wrapper's safe call — the one link in the chain
-                    // that can swallow a tap silently (a null wrapper
-                    // reads as "nothing happens"), which is how the
-                    // button died in v1.8.11 while still rendering.
-                    // Everything downstream (EditorController,
-                    // GenericPostModel.show, the root's GlobalSheets)
-                    // is unchanged from the working v1.8.10.
-                    val firstPost = first
-                    if (firstPost != null) {
-                        editor?.reply(firstPost)
-                    }
+                    // v1.8.13: reply to the TOPIC via
+                    // [EditorController.replyTopic] — NOT reply(first).
+                    // Post-mortem of the dead button (device-verified
+                    // dead in both v1.8.11 and v1.8.12): the whole
+                    // downstream chain — the root's single
+                    // EditorController, RouteDispatcher's pass-through,
+                    // GlobalSheets' PostEditorSheet host,
+                    // GenericPostModel.show — is byte-identical to the
+                    // working v1.8.10, and the button died under BOTH
+                    // previous wirings (the onPostAction wrapper in
+                    // v1.8.11, the direct editor?.reply call in
+                    // v1.8.12), so the break was never the wiring. The
+                    // one input only this button (and the header menu's
+                    // Reply) feeds the chain is the OP post object:
+                    // replyAction stuffs post.fid into the
+                    // PostReplyAction unguarded, while this screen
+                    // itself refuses to trust a post's fid (atForum
+                    // guards it with takeIf { it.isNotEmpty() } and the
+                    // topic mirror takes its fid from
+                    // response.topic). After the v1.8.11 upstream
+                    // merge swapped the data layer / protobuf gencode,
+                    // the synthetic OP post (pid "0") is exactly the
+                    // object whose fid can come back empty, poisoning
+                    // the fetch-content request the editor opens with.
+                    // replyTopic builds the action from the topic
+                    // mirror instead (tid + the response's fid, postId
+                    // pid "0") — the Swift original's doReplyTopic
+                    // semantics this button always had — and bypasses
+                    // the OP post object entirely. Floor menus keep
+                    // reply(post): their posts are real floors.
+                    editor?.replyTopic(topic)
                 },
                 size = 56.dp,
                 modifier = Modifier
