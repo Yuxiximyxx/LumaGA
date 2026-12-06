@@ -24,6 +24,7 @@ import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.TopicFavorRequest
 import com.bugenzhao.mnga.protos.service.TopicFavorResponse
 import com.bugenzhao.mnga.util.Haptics
+import com.bugenzhao.mnga.util.L
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

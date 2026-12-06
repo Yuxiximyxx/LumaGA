@@ -179,6 +179,7 @@ class RouteDestination(
             Route.Notifications -> "notifications"
             Route.ClockIn -> "clock-in"
             Route.PersonalCenter -> "personal-center"
+            Route.FontSizeSettings -> "font-size-settings"
         }
 
         private fun com.bugenzhao.mnga.protos.datamodel.ForumId.fidOrStid(): String = when {
