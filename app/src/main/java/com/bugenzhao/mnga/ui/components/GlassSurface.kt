@@ -10,7 +10,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +33,7 @@ import androidx.compose.ui.util.lerp
 import com.bugenzhao.mnga.ui.root.DockScheme
 import com.bugenzhao.mnga.ui.root.GlassSpec
 import com.bugenzhao.mnga.ui.root.glassTintBase
+import top.yukonga.miuix.kmp.basic.Icon
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -303,6 +307,47 @@ fun FrostedCircleButton(
         contentAlignment = Alignment.Center,
     ) {
         content()
+    }
+}
+
+/**
+ * The §11.5 top-bar start inset: the first round button's body sits
+ * 16.dp from the screen edge, flush with the content margin below
+ * (v1.8.15 — fixed at 12.dp by the three-app alignment audit, then
+ * corrected to 16.dp on device by the user: the button's outer edge
+ * must line up with the cards' edges under it; measured to the
+ * button BODY's edge, not the glyph). Miuix's SmallTopAppBar /
+ * TopAppBar layout places the navigationIcon slot flush at x = 0
+ * (its horizontalPadding only bounds the title's measure), so a
+ * bare [FrostedCircleButton] in that slot touched the screen edge
+ * on device. The inset lives here, once, so every bar's start
+ * button shares it; the title's centering and the actions' end
+ * alignment are the bar layout's own and do not move.
+ */
+val TopBarStartInset = 16.dp
+
+/** A top bar's start-slot circle: a [FrostedCircleButton] held at
+ * [TopBarStartInset] from the screen edge. */
+@Composable
+fun TopBarStartButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier.padding(start = TopBarStartInset)) {
+        FrostedCircleButton(onClick = onClick, content = content)
+    }
+}
+
+/** The standard top-bar back button: [TopBarStartButton] carrying
+ * the bare back chevron every subpage bar uses. */
+@Composable
+fun TopBarBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TopBarStartButton(onClick = onClick, modifier = modifier) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
     }
 }
 

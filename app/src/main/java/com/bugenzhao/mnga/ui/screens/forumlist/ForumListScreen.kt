@@ -87,6 +87,7 @@ import com.bugenzhao.mnga.model.PlusModel
 import com.bugenzhao.mnga.protos.datamodel.Forum
 import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarStartButton
 import com.bugenzhao.mnga.ui.components.LoadingRow
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
@@ -249,7 +250,7 @@ private fun ForumListScreenContent(
                     // v1.8.2: home-forum customization lives at the home
                     // tab's top-left now (was Settings-only before).
                     if (!editMode) {
-                        FrostedCircleButton(onClick = { showHomeForumPicker = true }) {
+                        TopBarStartButton(onClick = { showHomeForumPicker = true }) {
                             Icon(
                                 Icons.Outlined.Tune,
                                 contentDescription = L.str(context, "Home Forum"),

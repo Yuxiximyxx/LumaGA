@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -51,7 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
 import com.bugenzhao.mnga.ui.components.topBarBlurSource
@@ -110,9 +109,7 @@ fun BlockWordsScreen(navigator: Navigator? = null) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Block Contents"),
                 navigationIcon = {
-                    FrostedCircleButton(onClick = { navigator?.pop() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
+                    TopBarBackButton(onClick = { navigator?.pop() })
                 },
                 actions = {
                     IconButton(onClick = {

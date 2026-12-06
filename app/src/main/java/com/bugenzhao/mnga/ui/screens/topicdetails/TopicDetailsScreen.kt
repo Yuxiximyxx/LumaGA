@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -121,6 +122,9 @@ import com.bugenzhao.mnga.protos.service.TopicDetailsResponse
 import com.bugenzhao.mnga.protos.service.UpdateTopicProgressRequest
 import com.bugenzhao.mnga.storage.TopicResumeFrom
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.components.DateTimeText
 import com.bugenzhao.mnga.ui.components.FrostedGlassButton
 import com.bugenzhao.mnga.ui.components.frostedGlass
@@ -651,6 +655,12 @@ private fun TopicDetailsScreenContent(
     // routing: editor opens with the tapped floor as its target).
     val showReplyButton = onlyPostId == null && !mock && first != null && editor != null
 
+    // §9.8 (v1.8.15): progressive-blur state for the header
+    // overlay, and the overlay's measured height (status zone
+    // included) feeding the post list's top content padding.
+    val topBarBlurState = rememberTopBarBlurState()
+    var headerHeight by remember { mutableStateOf(0.dp) }
+
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
@@ -822,221 +832,21 @@ private fun TopicDetailsScreenContent(
         // 失败时的兜底入口），无翻页动画、保持位置，与自动触发一致（顶部
         // 显示"正在加载上一页"提示）。
         val pullRefreshState = rememberPullToRefreshState()
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // §9.8 (v1.8.15): the list layer runs the full height
+        // under the header overlay; the overlay's measured height
+        // (status zone + title row) is reserved as the list's own
+        // top content padding, so the first screenful composes as
+        // before and scrolled posts slide under the blur band.
+        val listTopPadding = if (headerHeight > 0.dp) {
+            headerHeight + 8.dp
+        } else {
+            padding.calculateTopPadding() + 56.dp
+        }
+        Box(
+            Modifier.fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding()),
+        ) {
         Column(Modifier.fillMaxSize()) {
-            // Large-title header (v1.8.0, per the confirmed mock): back
-            // chevron, the forum name big with the mode/floor-count line
-            // under it, and round star / overflow buttons. The subject
-            // itself is the in-content TopicSubjectHeader, as in the
-            // mock — the old SmallTopAppBar duplicated it as its title.
-            Row(
-                Modifier.fillMaxWidth()
-                    .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FrostedCircleButton(onClick = { navigator.pop() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                }
-                // v1.8.4: the title area doubles as a jump entry —
-                // tapping the forum name / floor-count line opens the
-                // jump selector (the ⋮ menu carries the same action).
-                Column(
-                    Modifier.weight(1f).then(
-                        if (!mock && onlyPostId == null) {
-                            Modifier.clickable { showJumpSelector = true }
-                        } else {
-                            Modifier
-                        },
-                    ),
-                ) {
-                    Text(
-                        atForum?.name
-                            ?: topic.parentForum.takeIf { topic.hasParentForum() }?.name
-                            ?: "",
-                        style = MiuixTheme.textStyles.title2,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    val subLabel = when {
-                        localMode -> L.str(context, "Cached Topic")
-                        !enableAuthorOnly && authorOnlyMode ->
-                            L.str(context, "Author Only")
-                        onlyPostId != null -> L.str(context, "Reply")
-                        maxFloor > 0 -> "共 ${maxFloor + 1} 楼"
-                        else -> null
-                    }
-                    if (subLabel != null) {
-                        Text(
-                            subLabel,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                if (state.isLoading) {
-                    CircularProgressIndicator(size = 20.dp, strokeWidth = 2.dp)
-                    Spacer(Modifier.size(12.dp))
-                }
-                // v1.8.4: the header bell (notifications entry) is gone
-                // per the user's call — notifications live on the home
-                // header / personal center, not inside a topic.
-                if (!mock) {
-                    // The mock's star button: the same favorite toggle
-                    // the More menu carries.
-                    // v1.8.4 glass sweep made the header round buttons
-                    // sampled glass over this screen's (flat, by the
-                    // crash-isolation rule) backdrop; v1.8.7 converts
-                    // them to the non-sampling frosted material — on
-                    // device the sampled version showed faceted ghosts
-                    // and a washed-out fill (the header pair also sits
-                    // outside the recording's bounds, and Kyant exposes
-                    // no sample clamp). See frostedGlass in
-                    // GlassSurface.kt.
-                    // v1.8.8: the circle itself owns the click and the
-                    // content is a bare Icon — no Miuix IconButton
-                    // inside. The bright polygonal patch survived the
-                    // v1.8.7 material swap pixel-for-pixel, which
-                    // acquits the outer material; the one inner layer
-                    // both builds shared here was the Miuix IconButton
-                    // (its own Box + miuixShape clip + hold-down
-                    // machinery, min size exactly the 40.dp of this
-                    // circle). With it gone the render stack is just
-                    // the dense frosted disc plus the icon.
-                    Box(
-                        Modifier.size(40.dp)
-                            .frostedGlass(
-                                shape = androidx.compose.foundation.shape.CircleShape,
-                                spec = glass.spec,
-                                scheme = glass.scheme,
-                                shadowRadius = 8.dp,
-                            )
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .clickable {
-                                toggleTopicFavor(
-                                    scope = scope,
-                                    view = view,
-                                    topicId = topic.id,
-                                    currentFavored = favoredOverride ?: topic.isFavored,
-                                    onResult = { favored -> favoredOverride = favored },
-                                )
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            if (favoredOverride ?: topic.isFavored) {
-                                Icons.Filled.Star
-                            } else {
-                                Icons.Outlined.StarBorder
-                            },
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Spacer(Modifier.size(10.dp))
-                }
-                // v1.8.8: the menu's open state is hoisted to this
-                // header so the frosted circle itself can own the
-                // click — the menu's internal trigger is no longer a
-                // Miuix IconButton (see the star button's note and
-                // TopicDetailsMoreMenu). The dropdown stays anchored
-                // inside the menu composable, whose trigger box keeps
-                // the same 40.dp footprint.
-                var moreMenuOpen by remember { mutableStateOf(false) }
-                Box(
-                    Modifier.size(40.dp)
-                        .frostedGlass(
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            spec = glass.spec,
-                            scheme = glass.scheme,
-                            shadowRadius = 8.dp,
-                        )
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .clickable { moreMenuOpen = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TopicDetailsMoreMenu(
-                        open = moreMenuOpen,
-                        onOpenChange = { moreMenuOpen = it },
-                        topic = topic,
-                        enableAuthorOnly = enableAuthorOnly,
-                        localMode = localMode,
-                        atForum = atForum,
-                        isFavorite = favoredOverride ?: topic.isFavored,
-                        onToggleFavorite = if (!mock) {
-                            {
-                                toggleTopicFavor(
-                                    scope = scope,
-                                    view = view,
-                                    topicId = topic.id,
-                                    currentFavored = favoredOverride ?: topic.isFavored,
-                                    onResult = { favored -> favoredOverride = favored },
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        onAuthorOnly = {
-                            if (PlusModel.checkPlus(PlusFeature.AUTHOR_ONLY)) {
-                                val isAnonymous = topic.authorName.anonymous.isNotEmpty()
-                                action.navigateToAuthorOnly.value =
-                                    if (isAnonymous) {
-                                        TopicDetailsActionModel.AuthorOnly.Anonymous(null)
-                                    } else {
-                                        TopicDetailsActionModel.AuthorOnly.ByUID(topic.authorId)
-                                    }
-                            }
-                        },
-                        onViewCached = { action.navigateToLocalMode.value = true },
-                        onGotoForum = { forum -> action.navigateToForum.value = forum },
-                        // v1.8.4: no silent gate here anymore. The
-                        // entry used to wrap the open in
-                        // PlusModel.checkPlus(JUMP) — a silent
-                        // early-return with zero feedback, the same
-                        // pattern that made the topic list's pencil
-                        // button read as "clicks do nothing" — and the
-                        // only other entry was the page capsule, which
-                        // is deleted. Jump now opens directly, from
-                        // this menu and from the header title area.
-                        onJump = if (!mock && onlyPostId == null) {
-                            { showJumpSelector = true }
-                        } else null,
-                        onLoadFirstPage = run {
-                            val firstLoaded = dataSource.firstLoadedPage
-                            if (firstLoaded != null && firstLoaded >= 2) {
-                                {
-                                    dataSource.loadFromPage = 1
-                                    floorToJump = 0
-                                }
-                            } else null
-                        },
-                        // v1.8.6: the header menu's Reply entry takes
-                        // the same editor path as the round glass reply
-                        // button below — it used to focus the inline
-                        // reply bar, which this version removed.
-                        // v1.8.13: that path is now replyTopic(topic)
-                        // on both entries — see the button's post-mortem
-                        // below (the OP post's fid is not trusted as
-                        // the action's forum id).
-                        onReply = if (onlyPostId == null && !mock && first != null) {
-                            { editor?.replyTopic(topic) }
-                        } else null,
-                        onGotoTopic = if (onlyPostId != null && topic.id.isNotEmpty()) {
-                            {
-                                // Leave the single-post view for the full topic.
-                                navigator.push(
-                                    Route.TopicDetails(
-                                        topicId = topic.id,
-                                        fav = route.fav,
-                                    )
-                                )
-                            }
-                        } else null,
-                    )
-                }
-            }
         PullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = {
@@ -1047,10 +857,11 @@ private fun TopicDetailsScreenContent(
                 }
             },
             pullToRefreshState = pullRefreshState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) {
             Box(
-                Modifier.fillMaxSize().recordedPageBackground(),
+                Modifier.fillMaxSize().recordedPageBackground()
+                    .topBarBlurSource(topBarBlurState),
             ) {
             // v1.8.1 crash isolation, restored in v1.8.3 (see the note
             // at rememberGlassSettings above and DockBackdrop.kt):
@@ -1069,16 +880,18 @@ private fun TopicDetailsScreenContent(
             if (localMode) {
                 LocalCacheBanner(
                     reason = response?.localReason ?: "",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = listTopPadding + 4.dp, bottom = 4.dp),
                 )
             }
 
             if (response == null && state.latestError?.isXMLParseError == true) {
-                XMLParseErrorMain(
-                    topic = topic,
-                    onRefresh = { dataSource.refresh(animated = true) },
-                    onOpenInBrowser = { openInBrowser(context, topic) },
-                )
+                Box(Modifier.padding(top = listTopPadding)) {
+                    XMLParseErrorMain(
+                        topic = topic,
+                        onRefresh = { dataSource.refresh(animated = true) },
+                        onOpenInBrowser = { openInBrowser(context, topic) },
+                    )
+                }
             } else {
                 // While the first page loads, the toolbar spinner is the only
                 // loading indicator; render the (empty) list below it.
@@ -1135,7 +948,7 @@ private fun TopicDetailsScreenContent(
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
-                        top = 8.dp,
+                        top = listTopPadding,
                         // v1.8.6: the reply bar is gone (a round
                         // button floats over the bottom-end instead),
                         // so the list tail keeps only the plain
@@ -1238,6 +1051,241 @@ private fun TopicDetailsScreenContent(
             // screen except the reply button below (v1.8.6).
             }
         }
+        }
+
+        // §9.8 (v1.8.15): the header as an overlay over the post
+        // list — status zone plus the title row — backed by the
+        // progressive blur of the posts beneath. The row's round
+        // buttons stay independent frosted buttons above the
+        // band, never part of the blur's source (the source is
+        // the list layer only). v1.8.14 skipped this page as
+        // "no Scaffold top bar"; the bar is in-content, which
+        // §9.8 covers all the same. (The Column above now wraps
+        // the list layer alone, kept from the pre-overlay
+        // structure; the header moved out of it.)
+        TopBarProgressiveBlur(topBarBlurState) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { size ->
+                        headerHeight = with(density) { size.height.toDp() }
+                    },
+            ) {
+                Spacer(Modifier.height(padding.calculateTopPadding()))
+                // Large-title header (v1.8.0, per the confirmed mock): back
+                // chevron, the forum name big with the mode/floor-count line
+                // under it, and round star / overflow buttons. The subject
+                // itself is the in-content TopicSubjectHeader, as in the
+                // mock — the old SmallTopAppBar duplicated it as its title.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FrostedCircleButton(onClick = { navigator.pop() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    }
+                    // v1.8.4: the title area doubles as a jump entry —
+                    // tapping the forum name / floor-count line opens the
+                    // jump selector (the ⋮ menu carries the same action).
+                    Column(
+                        Modifier.weight(1f).then(
+                            if (!mock && onlyPostId == null) {
+                                Modifier.clickable { showJumpSelector = true }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    ) {
+                        Text(
+                            atForum?.name
+                                ?: topic.parentForum.takeIf { topic.hasParentForum() }?.name
+                                ?: "",
+                            style = MiuixTheme.textStyles.title2,
+                            fontWeight = FontWeight.Bold,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        val subLabel = when {
+                            localMode -> L.str(context, "Cached Topic")
+                            !enableAuthorOnly && authorOnlyMode ->
+                                L.str(context, "Author Only")
+                            onlyPostId != null -> L.str(context, "Reply")
+                            maxFloor > 0 -> "共 ${maxFloor + 1} 楼"
+                            else -> null
+                        }
+                        if (subLabel != null) {
+                            Text(
+                                subLabel,
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    if (state.isLoading) {
+                        CircularProgressIndicator(size = 20.dp, strokeWidth = 2.dp)
+                        Spacer(Modifier.size(12.dp))
+                    }
+                    // v1.8.4: the header bell (notifications entry) is gone
+                    // per the user's call — notifications live on the home
+                    // header / personal center, not inside a topic.
+                    if (!mock) {
+                        // The mock's star button: the same favorite toggle
+                        // the More menu carries.
+                        // v1.8.4 glass sweep made the header round buttons
+                        // sampled glass over this screen's (flat, by the
+                        // crash-isolation rule) backdrop; v1.8.7 converts
+                        // them to the non-sampling frosted material — on
+                        // device the sampled version showed faceted ghosts
+                        // and a washed-out fill (the header pair also sits
+                        // outside the recording's bounds, and Kyant exposes
+                        // no sample clamp). See frostedGlass in
+                        // GlassSurface.kt.
+                        // v1.8.8: the circle itself owns the click and the
+                        // content is a bare Icon — no Miuix IconButton
+                        // inside. The bright polygonal patch survived the
+                        // v1.8.7 material swap pixel-for-pixel, which
+                        // acquits the outer material; the one inner layer
+                        // both builds shared here was the Miuix IconButton
+                        // (its own Box + miuixShape clip + hold-down
+                        // machinery, min size exactly the 40.dp of this
+                        // circle). With it gone the render stack is just
+                        // the dense frosted disc plus the icon.
+                        Box(
+                            Modifier.size(40.dp)
+                                .frostedGlass(
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    spec = glass.spec,
+                                    scheme = glass.scheme,
+                                    shadowRadius = 8.dp,
+                                )
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .clickable {
+                                    toggleTopicFavor(
+                                        scope = scope,
+                                        view = view,
+                                        topicId = topic.id,
+                                        currentFavored = favoredOverride ?: topic.isFavored,
+                                        onResult = { favored -> favoredOverride = favored },
+                                    )
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (favoredOverride ?: topic.isFavored) {
+                                    Icons.Filled.Star
+                                } else {
+                                    Icons.Outlined.StarBorder
+                                },
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Spacer(Modifier.size(10.dp))
+                    }
+                    // v1.8.8: the menu's open state is hoisted to this
+                    // header so the frosted circle itself can own the
+                    // click — the menu's internal trigger is no longer a
+                    // Miuix IconButton (see the star button's note and
+                    // TopicDetailsMoreMenu). The dropdown stays anchored
+                    // inside the menu composable, whose trigger box keeps
+                    // the same 40.dp footprint.
+                    var moreMenuOpen by remember { mutableStateOf(false) }
+                    Box(
+                        Modifier.size(40.dp)
+                            .frostedGlass(
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                spec = glass.spec,
+                                scheme = glass.scheme,
+                                shadowRadius = 8.dp,
+                            )
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .clickable { moreMenuOpen = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TopicDetailsMoreMenu(
+                            open = moreMenuOpen,
+                            onOpenChange = { moreMenuOpen = it },
+                            topic = topic,
+                            enableAuthorOnly = enableAuthorOnly,
+                            localMode = localMode,
+                            atForum = atForum,
+                            isFavorite = favoredOverride ?: topic.isFavored,
+                            onToggleFavorite = if (!mock) {
+                                {
+                                    toggleTopicFavor(
+                                        scope = scope,
+                                        view = view,
+                                        topicId = topic.id,
+                                        currentFavored = favoredOverride ?: topic.isFavored,
+                                        onResult = { favored -> favoredOverride = favored },
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onAuthorOnly = {
+                                if (PlusModel.checkPlus(PlusFeature.AUTHOR_ONLY)) {
+                                    val isAnonymous = topic.authorName.anonymous.isNotEmpty()
+                                    action.navigateToAuthorOnly.value =
+                                        if (isAnonymous) {
+                                            TopicDetailsActionModel.AuthorOnly.Anonymous(null)
+                                        } else {
+                                            TopicDetailsActionModel.AuthorOnly.ByUID(topic.authorId)
+                                        }
+                                }
+                            },
+                            onViewCached = { action.navigateToLocalMode.value = true },
+                            onGotoForum = { forum -> action.navigateToForum.value = forum },
+                            // v1.8.4: no silent gate here anymore. The
+                            // entry used to wrap the open in
+                            // PlusModel.checkPlus(JUMP) — a silent
+                            // early-return with zero feedback, the same
+                            // pattern that made the topic list's pencil
+                            // button read as "clicks do nothing" — and the
+                            // only other entry was the page capsule, which
+                            // is deleted. Jump now opens directly, from
+                            // this menu and from the header title area.
+                            onJump = if (!mock && onlyPostId == null) {
+                                { showJumpSelector = true }
+                            } else null,
+                            onLoadFirstPage = run {
+                                val firstLoaded = dataSource.firstLoadedPage
+                                if (firstLoaded != null && firstLoaded >= 2) {
+                                    {
+                                        dataSource.loadFromPage = 1
+                                        floorToJump = 0
+                                    }
+                                } else null
+                            },
+                            // v1.8.6: the header menu's Reply entry takes
+                            // the same editor path as the round glass reply
+                            // button below — it used to focus the inline
+                            // reply bar, which this version removed.
+                            // v1.8.13: that path is now replyTopic(topic)
+                            // on both entries — see the button's post-mortem
+                            // below (the OP post's fid is not trusted as
+                            // the action's forum id).
+                            onReply = if (onlyPostId == null && !mock && first != null) {
+                                { editor?.replyTopic(topic) }
+                            } else null,
+                            onGotoTopic = if (onlyPostId != null && topic.id.isNotEmpty()) {
+                                {
+                                    // Leave the single-post view for the full topic.
+                                    navigator.push(
+                                        Route.TopicDetails(
+                                            topicId = topic.id,
+                                            fav = route.fav,
+                                        )
+                                    )
+                                }
+                            } else null,
+                        )
+                    }
+                }
+            }
         }
         if (showReplyButton) {
             // v1.8.6: the round glass reply button. v1.8.7: it is the

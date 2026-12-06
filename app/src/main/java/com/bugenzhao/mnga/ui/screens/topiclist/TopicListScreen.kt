@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -66,8 +67,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
@@ -100,6 +103,9 @@ import com.bugenzhao.mnga.protos.service.TopicListRequest
 import com.bugenzhao.mnga.protos.service.TopicListResponse
 import com.bugenzhao.mnga.storage.TopicListOrder
 import com.bugenzhao.mnga.ui.components.PagedList
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.components.GlassPanelBackground
 import com.bugenzhao.mnga.ui.root.GlassVariantScale
 import com.bugenzhao.mnga.ui.root.ScreenBackdropProvider
@@ -307,6 +313,13 @@ private fun TopicListScreenContent(
         TopicListMode.NORMAL -> parentForumName
     }
 
+    // §9.8 (v1.8.15): progressive-blur state for the in-content
+    // header overlay, and the overlay's measured height (status
+    // zone included) feeding the list's top content padding.
+    val topBarBlurState = rememberTopBarBlurState()
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
@@ -333,357 +346,391 @@ private fun TopicListScreenContent(
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-        Column(Modifier.fillMaxSize()) {
-            // Large-title header (v1.8.0 MIUIX layout, per the confirmed
-            // mock): back chevron, the forum name as a big title (the
-            // parent forum rides as its subtitle), round action buttons.
-            Row(
-                Modifier.fillMaxWidth()
-                    .padding(
-                        start = if (asTabRoot) 16.dp else 4.dp,
-                        end = 16.dp, top = 4.dp, bottom = 4.dp,
-                    ),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                // As the home tab root (v1.8.1 custom home forum) there is
-                // nothing to pop to — the back chevron goes away and the
-                // title takes its place at the content edge.
-                if (!asTabRoot) {
-                    IconButton(onClick = { navigator.pop() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                        )
-                    }
-                } else {
-                    // v1.8.2: the home-forum picker entry also lives at
-                    // the top-left in the customized home form (same
-                    // button as the default home's title bar).
-                    TopicListRoundButton(
-                        onClick = { showHomeForumPicker = true },
-                    ) {
-                        Icon(
-                            Icons.Outlined.Tune,
-                            contentDescription = L.str(context, "Home Forum"),
-                            modifier = Modifier.size(20.dp),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        screenTitle.ifEmpty { forumId.idDisplay() },
-                        style = MiuixTheme.textStyles.title2,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        // §9.8 (v1.8.15): the list layer runs the full height
+        // under the header overlay — the Scaffold's top inset no
+        // longer pushes it down; instead the overlay's measured
+        // height (status zone + header rows) is reserved as the
+        // list's own top content padding, so the first screenful
+        // composes exactly as before and scrolled topics slide
+        // under the progressive-blur band. (v1.8.14 skipped this
+        // page as "no Scaffold top bar"; the bar is in-content,
+        // which §9.8 covers all the same.)
+        val listTopPadding = if (headerHeight > 0.dp) {
+            headerHeight + 8.dp
+        } else {
+            padding.calculateTopPadding() + 100.dp
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding()),
+        ) {
+        Box(
+            Modifier.fillMaxSize().layerBackdrop(fabBackdrop)
+                .recordedPageBackground()
+                .topBarBlurSource(topBarBlurState),
+        ) {
+        PagedList(
+            dataSource = dataSource,
+            key = { it.id },
+            // The toolbar already shows the loading spinner while the
+            // first page loads; skip the centered one.
+            showInitialLoading = false,
+            emptyPlaceholder = L.str(context, "No Results"),
+            groupedCard = true,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = listTopPadding,
+                end = 16.dp,
+                // As a tab root the list must also clear the floating
+                // dock at the bottom (v1.8.1).
+                bottom = if (asTabRoot) {
+                    maxOf(
+                        tabDockContentBottomPadding(),
+                        if (showRefreshButton) 72.dp else 8.dp,
                     )
-                    if (!subtitle.isNullOrEmpty()) {
-                        Text(
-                            subtitle,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                } else if (showRefreshButton) {
+                    72.dp
+                } else {
+                    8.dp
+                },
+            ),
+            scrollToTopSignal = refreshScrollEpoch,
+            itemContent = { _, topic ->
+                TopicListItem(
+                    topic = topic,
+                    useTopicPostDate = mode == TopicListMode.RECOMMENDED ||
+                        (mode == TopicListMode.NORMAL && orderOrDefault == TopicListOrder.POST_DATE),
+                    // Topics of this very forum name no parent of their
+                    // own; the forum being browsed is the answer for them.
+                    fallbackForumName = forum.name.takeIf { !mock },
+                    favoredOverride = favoredOverrides[topic.id],
+                    swipeToFavor = swipeToFavor,
+                    contextMenuTopic = contextMenuTopic,
+                    onContextMenu = { contextMenuTopic = it },
+                    onDismissMenu = { contextMenuTopic = null },
+                    onClick = {
+                        navigator.push(
+                            Route.TopicDetails(
+                                topicId = topic.id,
+                                fav = topic.fav.takeIf { it.isNotEmpty() },
+                            )
                         )
-                    }
-                }
-                if (mode == TopicListMode.HOT) {
-                    Box {
-                        TopicListRoundButton(
-                        onClick = { rangeMenuExpanded = true },
-                    ) {
+                    },
+                    onToggleFavor = {
+                        toggleTopicFavor(
+                            scope = scope,
+                            view = view,
+                            topicId = topic.id,
+                            currentFavored = favoredOverrides[topic.id] ?: topic.isFavored,
+                            onResult = { favored -> favoredOverrides[topic.id] = favored },
+                        )
+                    },
+                    onNavigateToForum = { id ->
+                        navigator.push(Route.TopicList(forumId = id))
+                    },
+                )
+            },
+        )
+        }
+
+            // §9.8: the header as an overlay — status zone plus
+            // the title / chip rows — backed by the progressive
+            // blur of the list beneath. Its round buttons stay
+            // independent frosted buttons above the band, never
+            // part of the blur's source (the source is the list
+            // layer only).
+            TopBarProgressiveBlur(topBarBlurState) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { size ->
+                            headerHeight = with(density) { size.height.toDp() }
+                        },
+                ) {
+                    Spacer(Modifier.height(padding.calculateTopPadding()))
+                // Large-title header (v1.8.0 MIUIX layout, per the confirmed
+                // mock): back chevron, the forum name as a big title (the
+                // parent forum rides as its subtitle), round action buttons.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            start = if (asTabRoot) 16.dp else 4.dp,
+                            end = 16.dp, top = 4.dp, bottom = 4.dp,
+                        ),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    // As the home tab root (v1.8.1 custom home forum) there is
+                    // nothing to pop to — the back chevron goes away and the
+                    // title takes its place at the content edge.
+                    if (!asTabRoot) {
+                        IconButton(onClick = { navigator.pop() }) {
                             Icon(
-                                Icons.Outlined.DateRange,
-                                contentDescription = L.str(context, "Range"),
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
+                            )
+                        }
+                    } else {
+                        // v1.8.2: the home-forum picker entry also lives at
+                        // the top-left in the customized home form (same
+                        // button as the default home's title bar).
+                        TopicListRoundButton(
+                            onClick = { showHomeForumPicker = true },
+                        ) {
+                            Icon(
+                                Icons.Outlined.Tune,
+                                contentDescription = L.str(context, "Home Forum"),
                                 modifier = Modifier.size(20.dp),
                                 tint = MiuixTheme.colorScheme.onSurface,
                             )
                         }
-                        // Flat single-choice menu (text + check only):
-                        // natively expressible with Miuix ListPopup.
-                        SuperListPopup(
-                            show = rangeMenuExpanded,
-                            alignment = PopupPositionProvider.Align.End,
-                            onDismissRequest = { rangeMenuExpanded = false },
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            screenTitle.ifEmpty { forumId.idDisplay() },
+                            style = MiuixTheme.textStyles.title2,
+                            fontWeight = FontWeight.Bold,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        if (!subtitle.isNullOrEmpty()) {
+                            Text(
+                                subtitle,
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (mode == TopicListMode.HOT) {
+                        Box {
+                            TopicListRoundButton(
+                            onClick = { rangeMenuExpanded = true },
                         ) {
-                            ListPopupColumn {
-                                // Same glass panel layer as
-                                // MiuixDropdownMenu (v1.7.6): the
-                                // library paints its opaque panel
-                                // under the column content, so the
-                                // glass layer rides as the first
-                                // child of a wrapping Box.
-                                Box {
-                                    GlassPanelBackground(
-                                        shape = RoundedCornerShape(16.dp),
-                                        lensScale = GlassVariantScale.MEDIUM,
-                                        debugColor = Color(0xFFFF9800),
-                                    )
-                                    Column {
-                                        val ranges = listOf(
-                                            HotTopicListRequest.DateRange.DAY to "Last 24 hours",
-                                            HotTopicListRequest.DateRange.WEEK to "Last week",
-                                            HotTopicListRequest.DateRange.MONTH to "Last month",
+                                Icon(
+                                    Icons.Outlined.DateRange,
+                                    contentDescription = L.str(context, "Range"),
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                )
+                            }
+                            // Flat single-choice menu (text + check only):
+                            // natively expressible with Miuix ListPopup.
+                            SuperListPopup(
+                                show = rangeMenuExpanded,
+                                alignment = PopupPositionProvider.Align.End,
+                                onDismissRequest = { rangeMenuExpanded = false },
+                            ) {
+                                ListPopupColumn {
+                                    // Same glass panel layer as
+                                    // MiuixDropdownMenu (v1.7.6): the
+                                    // library paints its opaque panel
+                                    // under the column content, so the
+                                    // glass layer rides as the first
+                                    // child of a wrapping Box.
+                                    Box {
+                                        GlassPanelBackground(
+                                            shape = RoundedCornerShape(16.dp),
+                                            lensScale = GlassVariantScale.MEDIUM,
+                                            debugColor = Color(0xFFFF9800),
                                         )
-                                        ranges.forEachIndexed { index, (range, label) ->
-                                            key(index) {
-                                                DropdownImpl(
-                                                    text = L.str(context, label),
-                                                    optionSize = ranges.size,
-                                                    isSelected = range == hotRange,
-                                                    index = index,
-                                                    onSelectedIndexChange = {
-                                                        hotRange = ranges[it].first
-                                                        rangeMenuExpanded = false
-                                                    },
-                                                )
+                                        Column {
+                                            val ranges = listOf(
+                                                HotTopicListRequest.DateRange.DAY to "Last 24 hours",
+                                                HotTopicListRequest.DateRange.WEEK to "Last week",
+                                                HotTopicListRequest.DateRange.MONTH to "Last month",
+                                            )
+                                            ranges.forEachIndexed { index, (range, label) ->
+                                                key(index) {
+                                                    DropdownImpl(
+                                                        text = L.str(context, label),
+                                                        optionSize = ranges.size,
+                                                        isSelected = range == hotRange,
+                                                        index = index,
+                                                        onSelectedIndexChange = {
+                                                            hotRange = ranges[it].first
+                                                            rangeMenuExpanded = false
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                } else {
-                    Box {
+                    } else {
+                        Box {
+                            TopicListRoundButton(
+                            onClick = { moreMenuExpanded = true },
+                        ) {
+                                Icon(
+                                    Icons.Outlined.MoreVert,
+                                    contentDescription = L.str(context, "More"),
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                )
+                            }
+                            TopicListMoreMenu(
+                                expanded = moreMenuExpanded,
+                                onDismiss = { moreMenuExpanded = false },
+                                orderMenuExpanded = orderMenuExpanded,
+                                onOrderMenuShow = { orderMenuExpanded = true },
+                                onOrderMenuDismiss = { orderMenuExpanded = false },
+                                shareMenuExpanded = shareMenuExpanded,
+                                onShareMenuShow = { shareMenuExpanded = true },
+                                onShareMenuDismiss = { shareMenuExpanded = false },
+                                mock = mock,
+                                debugName = forumId.idDisplay() +
+                                    " " + (responseForum?.name ?: ""),
+                                orderOrDefault = orderOrDefault,
+                                onOrderChange = {
+                                        App.prefs.defaultTopicListOrderRaw.value = it.raw
+                                        orderMenuExpanded = false
+                                        moreMenuExpanded = false
+                                    },
+                                onHotTopics = {
+                                    navigator.push(
+                                        Route.TopicList(forumId = forumId, mode = TopicListMode.HOT)
+                                    )
+                                },
+                                onRecommended = {
+                                    navigator.push(
+                                        Route.TopicList(
+                                            forumId = forumId,
+                                            mode = TopicListMode.RECOMMENDED,
+                                        )
+                                    )
+                                },
+                                toppedTopicID = toppedTopicID,
+                                onToppedTopic = { id ->
+                                    navigator.push(Route.TopicDetails(topicId = id))
+                                },
+                                hasSubforums = subforums.isNotEmpty(),
+                                onSubforums = {
+                                    navigator.push(Route.SubforumList(forumId = forumId))
+                                },
+                                onTopicSearch = {
+                                    navigator.push(Route.TopicSearch(forumId = forumId))
+                                },
+                                onHistory = { navigator.push(Route.History) },
+                                onRefresh = { triggerRefresh() },
+                                signedIn = signedIn,
+                                isFavorite = isForumFavorite,
+                                onToggleFavorite = {
+                                    App.favoriteForums.toggle(forum) {
+                                        Haptics.lightImpact(view)
+                                    }
+                                },
+                                shareTitle = forum.name,
+                                mngaURL = navID.mngaURL,
+                                webpageURL = navID.webpageURL,
+                            )
+                        }
+                        Spacer(Modifier.size(10.dp))
                         TopicListRoundButton(
-                        onClick = { moreMenuExpanded = true },
-                    ) {
+                            onClick = { navigator.push(Route.TopicSearch(forumId = forumId)) },
+                        ) {
                             Icon(
-                                Icons.Outlined.MoreVert,
-                                contentDescription = L.str(context, "More"),
+                                Icons.Outlined.Search,
+                                contentDescription = L.str(context, "Search Topics"),
                                 modifier = Modifier.size(20.dp),
                                 tint = MiuixTheme.colorScheme.onSurface,
                             )
                         }
-                        TopicListMoreMenu(
-                            expanded = moreMenuExpanded,
-                            onDismiss = { moreMenuExpanded = false },
-                            orderMenuExpanded = orderMenuExpanded,
-                            onOrderMenuShow = { orderMenuExpanded = true },
-                            onOrderMenuDismiss = { orderMenuExpanded = false },
-                            shareMenuExpanded = shareMenuExpanded,
-                            onShareMenuShow = { shareMenuExpanded = true },
-                            onShareMenuDismiss = { shareMenuExpanded = false },
-                            mock = mock,
-                            debugName = forumId.idDisplay() +
-                                " " + (responseForum?.name ?: ""),
-                            orderOrDefault = orderOrDefault,
-                            onOrderChange = {
-                                    App.prefs.defaultTopicListOrderRaw.value = it.raw
-                                    orderMenuExpanded = false
-                                    moreMenuExpanded = false
-                                },
-                            onHotTopics = {
-                                navigator.push(
-                                    Route.TopicList(forumId = forumId, mode = TopicListMode.HOT)
-                                )
-                            },
-                            onRecommended = {
-                                navigator.push(
+                    }
+                }
+
+                // Filter chips (the mock's capsule row): the two sort orders
+                // switch this list in place; 精华 / 热帖 are the sibling
+                // mode destinations (from a mode screen, the sort chips pop
+                // back to the normal list and the other mode replaces).
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    TopicFilterChip(
+                        text = "最新回复",
+                        selected = mode == TopicListMode.NORMAL &&
+                            orderOrDefault == TopicListOrder.LAST_POST,
+                        onClick = {
+                            if (mode == TopicListMode.NORMAL) {
+                                App.prefs.defaultTopicListOrderRaw.value =
+                                    TopicListOrder.LAST_POST.raw
+                            } else {
+                                navigator.pop()
+                            }
+                        },
+                    )
+                    TopicFilterChip(
+                        text = "最新发布",
+                        selected = mode == TopicListMode.NORMAL &&
+                            orderOrDefault == TopicListOrder.POST_DATE,
+                        onClick = {
+                            if (mode == TopicListMode.NORMAL) {
+                                App.prefs.defaultTopicListOrderRaw.value =
+                                    TopicListOrder.POST_DATE.raw
+                            } else {
+                                navigator.pop()
+                            }
+                        },
+                    )
+                    TopicFilterChip(
+                        text = "精华",
+                        selected = mode == TopicListMode.RECOMMENDED,
+                        onClick = {
+                            when (mode) {
+                                TopicListMode.NORMAL -> navigator.push(
                                     Route.TopicList(
                                         forumId = forumId,
                                         mode = TopicListMode.RECOMMENDED,
                                     )
                                 )
-                            },
-                            toppedTopicID = toppedTopicID,
-                            onToppedTopic = { id ->
-                                navigator.push(Route.TopicDetails(topicId = id))
-                            },
-                            hasSubforums = subforums.isNotEmpty(),
-                            onSubforums = {
-                                navigator.push(Route.SubforumList(forumId = forumId))
-                            },
-                            onTopicSearch = {
-                                navigator.push(Route.TopicSearch(forumId = forumId))
-                            },
-                            onHistory = { navigator.push(Route.History) },
-                            onRefresh = { triggerRefresh() },
-                            signedIn = signedIn,
-                            isFavorite = isForumFavorite,
-                            onToggleFavorite = {
-                                App.favoriteForums.toggle(forum) {
-                                    Haptics.lightImpact(view)
-                                }
-                            },
-                            shareTitle = forum.name,
-                            mngaURL = navID.mngaURL,
-                            webpageURL = navID.webpageURL,
-                        )
-                    }
-                    Spacer(Modifier.size(10.dp))
-                    TopicListRoundButton(
-                        onClick = { navigator.push(Route.TopicSearch(forumId = forumId)) },
-                    ) {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = L.str(context, "Search Topics"),
-                            modifier = Modifier.size(20.dp),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-
-            // Filter chips (the mock's capsule row): the two sort orders
-            // switch this list in place; 精华 / 热帖 are the sibling
-            // mode destinations (from a mode screen, the sort chips pop
-            // back to the normal list and the other mode replaces).
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-            ) {
-                TopicFilterChip(
-                    text = "最新回复",
-                    selected = mode == TopicListMode.NORMAL &&
-                        orderOrDefault == TopicListOrder.LAST_POST,
-                    onClick = {
-                        if (mode == TopicListMode.NORMAL) {
-                            App.prefs.defaultTopicListOrderRaw.value =
-                                TopicListOrder.LAST_POST.raw
-                        } else {
-                            navigator.pop()
-                        }
-                    },
-                )
-                TopicFilterChip(
-                    text = "最新发布",
-                    selected = mode == TopicListMode.NORMAL &&
-                        orderOrDefault == TopicListOrder.POST_DATE,
-                    onClick = {
-                        if (mode == TopicListMode.NORMAL) {
-                            App.prefs.defaultTopicListOrderRaw.value =
-                                TopicListOrder.POST_DATE.raw
-                        } else {
-                            navigator.pop()
-                        }
-                    },
-                )
-                TopicFilterChip(
-                    text = "精华",
-                    selected = mode == TopicListMode.RECOMMENDED,
-                    onClick = {
-                        when (mode) {
-                            TopicListMode.NORMAL -> navigator.push(
-                                Route.TopicList(
-                                    forumId = forumId,
-                                    mode = TopicListMode.RECOMMENDED,
-                                )
-                            )
-                            TopicListMode.HOT -> navigator.replace(
-                                Route.TopicList(
-                                    forumId = forumId,
-                                    mode = TopicListMode.RECOMMENDED,
-                                )
-                            )
-                            TopicListMode.RECOMMENDED -> Unit
-                        }
-                    },
-                )
-                TopicFilterChip(
-                    text = "热帖",
-                    selected = mode == TopicListMode.HOT,
-                    onClick = {
-                        when (mode) {
-                            TopicListMode.NORMAL -> {
-                                if (PlusModel.checkPlus(PlusFeature.HOT_TOPIC)) {
-                                    navigator.push(
-                                        Route.TopicList(
-                                            forumId = forumId,
-                                            mode = TopicListMode.HOT,
-                                        )
+                                TopicListMode.HOT -> navigator.replace(
+                                    Route.TopicList(
+                                        forumId = forumId,
+                                        mode = TopicListMode.RECOMMENDED,
                                     )
-                                }
-                            }
-                            TopicListMode.RECOMMENDED -> {
-                                if (PlusModel.checkPlus(PlusFeature.HOT_TOPIC)) {
-                                    navigator.replace(
-                                        Route.TopicList(
-                                            forumId = forumId,
-                                            mode = TopicListMode.HOT,
-                                        )
-                                    )
-                                }
-                            }
-                            TopicListMode.HOT -> Unit
-                        }
-                    },
-                )
-            }
-
-            Box(
-                Modifier.fillMaxSize().layerBackdrop(fabBackdrop)
-                    .recordedPageBackground(),
-            ) {
-            PagedList(
-                dataSource = dataSource,
-                key = { it.id },
-                // The toolbar already shows the loading spinner while the
-                // first page loads; skip the centered one.
-                showInitialLoading = false,
-                emptyPlaceholder = L.str(context, "No Results"),
-                groupedCard = true,
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    top = 8.dp,
-                    end = 16.dp,
-                    // As a tab root the list must also clear the floating
-                    // dock at the bottom (v1.8.1).
-                    bottom = if (asTabRoot) {
-                        maxOf(
-                            tabDockContentBottomPadding(),
-                            if (showRefreshButton) 72.dp else 8.dp,
-                        )
-                    } else if (showRefreshButton) {
-                        72.dp
-                    } else {
-                        8.dp
-                    },
-                ),
-                scrollToTopSignal = refreshScrollEpoch,
-                itemContent = { _, topic ->
-                    TopicListItem(
-                        topic = topic,
-                        useTopicPostDate = mode == TopicListMode.RECOMMENDED ||
-                            (mode == TopicListMode.NORMAL && orderOrDefault == TopicListOrder.POST_DATE),
-                        // Topics of this very forum name no parent of their
-                        // own; the forum being browsed is the answer for them.
-                        fallbackForumName = forum.name.takeIf { !mock },
-                        favoredOverride = favoredOverrides[topic.id],
-                        swipeToFavor = swipeToFavor,
-                        contextMenuTopic = contextMenuTopic,
-                        onContextMenu = { contextMenuTopic = it },
-                        onDismissMenu = { contextMenuTopic = null },
-                        onClick = {
-                            navigator.push(
-                                Route.TopicDetails(
-                                    topicId = topic.id,
-                                    fav = topic.fav.takeIf { it.isNotEmpty() },
                                 )
-                            )
-                        },
-                        onToggleFavor = {
-                            toggleTopicFavor(
-                                scope = scope,
-                                view = view,
-                                topicId = topic.id,
-                                currentFavored = favoredOverrides[topic.id] ?: topic.isFavored,
-                                onResult = { favored -> favoredOverrides[topic.id] = favored },
-                            )
-                        },
-                        onNavigateToForum = { id ->
-                            navigator.push(Route.TopicList(forumId = id))
+                                TopicListMode.RECOMMENDED -> Unit
+                            }
                         },
                     )
-                },
-            )
+                    TopicFilterChip(
+                        text = "热帖",
+                        selected = mode == TopicListMode.HOT,
+                        onClick = {
+                            when (mode) {
+                                TopicListMode.NORMAL -> {
+                                    if (PlusModel.checkPlus(PlusFeature.HOT_TOPIC)) {
+                                        navigator.push(
+                                            Route.TopicList(
+                                                forumId = forumId,
+                                                mode = TopicListMode.HOT,
+                                            )
+                                        )
+                                    }
+                                }
+                                TopicListMode.RECOMMENDED -> {
+                                    if (PlusModel.checkPlus(PlusFeature.HOT_TOPIC)) {
+                                        navigator.replace(
+                                            Route.TopicList(
+                                                forumId = forumId,
+                                                mode = TopicListMode.HOT,
+                                            )
+                                        )
+                                    }
+                                }
+                                TopicListMode.HOT -> Unit
+                            }
+                        },
+                    )
+                }
+                }
             }
-        }
         if (asTabRoot && showRefreshButton && !dataSource.isInitialLoading) {
             // v1.8.4: the tab-root refresh FAB, grouped with the dock.
             // Same coordinate system as the dock itself (the root

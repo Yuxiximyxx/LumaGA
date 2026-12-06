@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Check
@@ -62,7 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.logicCall
 import com.bugenzhao.mnga.protos.datamodel.Notification
@@ -177,12 +176,7 @@ fun NotificationListSheet(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Notifications"),
                 navigationIcon = {
-                    FrostedCircleButton(onClick = onDismiss) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                        )
-                    }
+                    TopBarBackButton(onClick = onDismiss)
                 },
                 actions = {
                     IconButton(

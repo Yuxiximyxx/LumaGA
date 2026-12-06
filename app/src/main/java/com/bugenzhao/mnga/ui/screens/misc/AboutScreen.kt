@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,7 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.BuildConfig
 import com.bugenzhao.mnga.R
@@ -105,15 +104,22 @@ fun AboutScreen(navigator: Navigator? = null) {
                     color = Color.Transparent, // v1.8.5: no solid top band
                     title = L.str(context, "About"),
                     navigationIcon = {
-                        FrostedCircleButton(onClick = { navigator?.pop() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                        }
+                        TopBarBackButton(onClick = { navigator?.pop() })
                     },
                 )
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize()) {
+        // §9.8 (v1.8.15): the Haze source is the WHOLE content root —
+        // background layer included. In v1.8.14 only the LazyColumn
+        // was marked, so the bar's blur captured nothing of this
+        // page's gradient background (it lives in the sibling layer
+        // below) and the band rendered as flat tint over black: a
+        // hard horizontal seam where the bar ended and the directly
+        // drawn gradient began. With the background inside the
+        // source, the band blurs the same gradient the page shows
+        // and the top reads as one continuous surface.
+        Box(Modifier.fillMaxSize().topBarBlurSource(topBarBlurState)) {
             // The recorded page background: flat surface plus the
             // gradient the header's glass panel refracts. It fills the
             // whole screen (under the transparent top bar, Marea-style
@@ -141,10 +147,11 @@ fun AboutScreen(navigator: Navigator? = null) {
                 // §9.8: the list extends under the top bar (the
                 // Scaffold's top inset moves into the list's own top
                 // content padding, so the first screenful is unchanged
-                // and scrolled content enters the blur band).
+                // and scrolled content enters the blur band). The blur
+                // source sits on the root Box above, not here — see
+                // the v1.8.15 note there.
                 Modifier
                     .fillMaxSize()
-                    .topBarBlurSource(topBarBlurState)
                     .padding(bottom = padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),

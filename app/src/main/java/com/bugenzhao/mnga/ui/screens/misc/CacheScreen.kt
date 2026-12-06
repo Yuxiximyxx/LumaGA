@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.runtime.Composable
@@ -45,7 +44,7 @@ import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.CacheRequest
 import com.bugenzhao.mnga.protos.service.CacheResponse
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.ui.components.GroupedList
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.dialogGlassColor
@@ -160,9 +159,7 @@ fun CacheScreen(navigator: Navigator? = null) {
                     color = Color.Transparent, // v1.8.5: no solid top band
                     title = L.str(context, "Cache Management"),
                     navigationIcon = {
-                        FrostedCircleButton(onClick = { navigator?.pop() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                        }
+                        TopBarBackButton(onClick = { navigator?.pop() })
                     },
                 )
             }

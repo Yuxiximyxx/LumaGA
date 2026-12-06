@@ -68,7 +68,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.ui.components.dialogGlassColor
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.TopBarStartButton
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.BuildConfig
 import com.bugenzhao.mnga.protos.datamodel.Device
@@ -281,15 +284,21 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
     val resumeFrom = TopicResumeFrom.fromRaw(resumeFromRaw)
     val dateTimeStrategy = DateTimeStrategy.fromRaw(dateTimeStrategyRaw)
 
+    val topBarBlurState = rememberTopBarBlurState()
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
         topBar = {
+            // §9.8 (v1.8.15): progressive blur under the bar — this
+            // page is a full-screen route with a real top bar despite
+            // the historical "Sheet" name; v1.8.14 skipped it with the
+            // actual bottom sheets and the user caught the omission.
+            TopBarProgressiveBlur(topBarBlurState) {
             SmallTopAppBar(
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = L.str(context, "Settings"),
                 navigationIcon = {
-                    FrostedCircleButton(onClick = { dismiss() }) {
+                    TopBarStartButton(onClick = { dismiss() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = L.str(context, "Done"),
@@ -297,13 +306,19 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                     }
                 },
             )
+            }
         },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            // §9.8: extends under the top bar; the Scaffold's top
+            // inset moves into the list's own top content padding.
+            Modifier
+                .fillMaxSize()
+                .topBarBlurSource(topBarBlurState)
+                .padding(bottom = padding.calculateBottomPadding()),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
         ) {
             // region General
             item(key = "general") {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,9 +48,7 @@ fun InAppBrowserSheet(uri: Uri, onDismiss: () -> Unit) {
                 color = Color.Transparent, // v1.8.5: no solid top band
                 title = uri.host ?: "",
                 navigationIcon = {
-                    FrostedCircleButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
+                    TopBarBackButton(onClick = onDismiss)
                 },
                 actions = {
                     IconButton(onClick = {

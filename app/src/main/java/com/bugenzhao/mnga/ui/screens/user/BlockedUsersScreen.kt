@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,7 +55,7 @@ import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.protos.datamodel.BlockWord
 import com.bugenzhao.mnga.storage.BlockWordsStorage
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.ui.components.InitialAvatar
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.dialogGlassColor
@@ -101,9 +100,7 @@ fun BlockedUsersScreen(navigator: Navigator) {
                     color = Color.Transparent, // v1.8.5: no solid top band
                     title = L.str(context, "Block Management"),
                     navigationIcon = {
-                        FrostedCircleButton(onClick = { navigator.pop() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                        }
+                        TopBarBackButton(onClick = { navigator.pop() })
                     },
                 )
             }

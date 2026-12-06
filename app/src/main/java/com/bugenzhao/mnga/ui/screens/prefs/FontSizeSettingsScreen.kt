@@ -35,7 +35,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.bugenzhao.mnga.ui.components.FrostedCircleButton
+import com.bugenzhao.mnga.ui.components.TopBarStartButton
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
 import com.bugenzhao.mnga.ui.components.topBarBlurSource
@@ -125,7 +125,7 @@ fun FontSizeSettingsScreen(onDismiss: () -> Unit) {
             TopAppBar(
                 title = { Text(L.str(context, "Font Size")) },
                 navigationIcon = {
-                    FrostedCircleButton(onClick = onDismiss) {
+                    TopBarStartButton(onClick = onDismiss) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = L.str(context, "Done"),
