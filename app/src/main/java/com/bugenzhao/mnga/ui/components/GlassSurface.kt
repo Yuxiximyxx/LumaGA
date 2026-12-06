@@ -1,21 +1,34 @@
 package com.bugenzhao.mnga.ui.components
 
 import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import com.bugenzhao.mnga.ui.root.DockScheme
 import com.bugenzhao.mnga.ui.root.GlassSpec
 import com.bugenzhao.mnga.ui.root.glassTintBase
@@ -47,6 +60,13 @@ fun glassTintColor(spec: GlassSpec, scheme: DockScheme): Color =
  * [shadowColor] optionally pins the cast shadow's ambient/spot color
  * (the tab dock's aligned rim model uses it — see MainTabDock); null
  * keeps the plain default-color shadow every other surface shares.
+ *
+ * [pressProgress] (§9.7 press deformation, v1.8.13): an optional live
+ * 0..1 press drive — while it rises, the lens strengthens (×1.75 at
+ * full press) and the specular highlight brightens, so a pressed
+ * button's glass visibly reacts; at rest (0) the surface is the plain
+ * spec, value for value. Read inside the draw effects, exactly as the
+ * dock pill reads its DampedDragAnimation.
  */
 fun Modifier.liquidGlass(
     backdrop: LayerBackdrop,
@@ -57,6 +77,7 @@ fun Modifier.liquidGlass(
     shadowColor: Color? = null,
     debugShowSample: Boolean = false,
     debugColor: Color = Color.Magenta,
+    pressProgress: (() -> Float)? = null,
 ): Modifier {
     val tint = glassTintColor(spec, scheme)
     val base = if (shadowColor != null) {
@@ -101,20 +122,29 @@ fun Modifier.liquidGlass(
                     // The lens SDF needs the band within the corner radius
                     // and the amount within the surface's small side;
                     // clamp both so small buttons stay artifact-free.
+                    // §9.7: a live press strengthens the lens on top of
+                    // the spec values (the clamps still apply after the
+                    // boost, so small faces stay artifact-free).
+                    val pressBoost = 1f + 0.75f * (pressProgress?.invoke() ?: 0f)
                     lens(
                         refractionHeight = min(
-                            spec.refractionHeightDp.dp.toPx(),
+                            spec.refractionHeightDp.dp.toPx() * pressBoost,
                             size.minDimension / 2f,
                         ),
                         refractionAmount = min(
-                            spec.refractionAmountDp.dp.toPx(),
+                            spec.refractionAmountDp.dp.toPx() * pressBoost,
                             size.minDimension,
                         ),
                         chromaticAberration = spec.chromaticAberration,
                     )
                 }
             },
-            highlight = { Highlight(alpha = spec.highlightAlpha) },
+            highlight = {
+                val p = pressProgress?.invoke() ?: 0f
+                Highlight(
+                    alpha = (spec.highlightAlpha * (1f + 0.3f * p)).coerceAtMost(1f),
+                )
+            },
             shadow = { null },
             onDrawSurface = { drawRect(tint) },
         )
@@ -228,6 +258,12 @@ fun dialogGlassColor(): Color {
  * above — any backdrop recording (topic-list header, tab-root top
  * bars, subpage back buttons). The circle owns its click and holds a
  * bare icon, the stack proven on the topic-details header pair.
+ *
+ * §9.7 (v1.8.13): a fixed, non-draggable element gets NO drag
+ * deformation — only the spec's separate lightweight press feedback,
+ * a spring scale to 0.88 while pressed (underdamped, so the release
+ * settles with a small bounce). The layout size never changes; the
+ * scale lives in the graphics layer only.
  */
 @Composable
 fun FrostedCircleButton(
@@ -238,15 +274,86 @@ fun FrostedCircleButton(
     content: @Composable () -> Unit,
 ) {
     val glass = com.bugenzhao.mnga.ui.root.rememberGlassSettings()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "frostedCirclePressScale",
+    )
     Box(
         modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .frostedGlass(CircleShape, glass.spec, glass.scheme, shadowRadius = 8.dp)
             .clip(CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         content()
+    }
+}
+
+/**
+ * The §9.7 press-deformation engine for sampled glass buttons
+ * (v1.8.13), modeled on the dock pill's DampedDragAnimation: the same
+ * Kyant catalog spring set — press progress on spring(ζ 1.0, k 1000),
+ * scaleX on spring(ζ 0.6, k 250), scaleY on spring(ζ 0.7, k 250). The
+ * two scale springs' different damping is what makes the growth and
+ * the release read as jelly rather than a uniform zoom: X and Y
+ * overshoot out of phase and settle with a wobble.
+ *
+ * Press-only by design: the buttons it drives (the topic-list refresh
+ * FAB, the image viewer's overlay buttons) sit at FIXED anchors — the
+ * FAB's dock-grouped placement is a shipped decision (v1.8.4) — so
+ * there is no free-drag repositioning and no velocity term; the
+ * deformation follows the press, and [release] springs everything
+ * back to the rest state (progress 0, scale 1). The layout size never
+ * participates: consumers apply the scale in a graphics layer and the
+ * press progress inside the backdrop effects.
+ */
+class GlassPressDeform(private val scope: CoroutineScope) {
+
+    private val pressProgressAnimation = Animatable(0f, 0.001f)
+    private val scaleXAnimation = Animatable(1f, 0.001f)
+    private val scaleYAnimation = Animatable(1f, 0.001f)
+
+    val pressProgress: Float get() = pressProgressAnimation.value
+    val scaleX: Float get() = scaleXAnimation.value
+    val scaleY: Float get() = scaleYAnimation.value
+
+    fun press() {
+        scope.launch {
+            launch { pressProgressAnimation.animateTo(1f, PRESS_SPEC) }
+            launch { scaleXAnimation.animateTo(PRESSED_SCALE, SCALE_X_SPEC) }
+            launch { scaleYAnimation.animateTo(PRESSED_SCALE, SCALE_Y_SPEC) }
+        }
+    }
+
+    fun release() {
+        scope.launch {
+            launch { pressProgressAnimation.animateTo(0f, PRESS_SPEC) }
+            launch { scaleXAnimation.animateTo(1f, SCALE_X_SPEC) }
+            launch { scaleYAnimation.animateTo(1f, SCALE_Y_SPEC) }
+        }
+    }
+
+    private companion object {
+        val PRESS_SPEC = spring(1f, 1000f, 0.001f)
+        val SCALE_X_SPEC = spring(0.6f, 250f, 0.001f)
+        val SCALE_Y_SPEC = spring(0.7f, 250f, 0.001f)
+
+        /** Growth at full press; the dock pill's 78/56 targets a wide
+         * capsule — a round button reads right at a gentler 1.18. */
+        const val PRESSED_SCALE = 1.18f
     }
 }
 
@@ -255,6 +362,14 @@ fun FrostedCircleButton(
  * with centered content. Used for the topic-list refresh FAB, the
  * page-indicator siblings and the image viewer's overlay buttons — all
  * following the one glass material setting.
+ *
+ * §9.7 (v1.8.13): the button carries the [GlassPressDeform] press
+ * deformation — while pressed, its scale springs grow it with the
+ * jelly wobble and its lens strengthens (see [liquidGlass]'s
+ * pressProgress); on release everything springs back to the rest
+ * spec. Same recipe family as the dock pill and the Marea floating
+ * button (Kyant drag/press lens), press-driven because the button's
+ * anchor is fixed.
  */
 @Composable
 fun GlassButton(
@@ -270,17 +385,34 @@ fun GlassButton(
     debugColor: Color = Color.Magenta,
     content: @Composable () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    val deform = remember { GlassPressDeform(scope) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    LaunchedEffect(pressed) {
+        if (pressed) deform.press() else deform.release()
+    }
     Box(
         modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = deform.scaleX
+                scaleY = deform.scaleY
+            }
             .liquidGlass(
                 backdrop, shape, spec, scheme,
                 shadowRadius = 8.dp,
                 debugShowSample = debugShowSample,
                 debugColor = debugColor,
+                pressProgress = { deform.pressProgress },
             )
             .clip(shape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -291,6 +423,10 @@ fun GlassButton(
  * [GlassButton]'s non-sampling sibling on the [frostedGlass] material:
  * same geometry and shadow language, no backdrop. Used by the
  * topic-details round reply button (v1.8.7 — see [frostedGlass]).
+ *
+ * §9.7 (v1.8.13): non-sampling glass takes no drag deformation — the
+ * same lightweight press scale as [FrostedCircleButton] is its only
+ * press feedback.
  */
 @Composable
 fun FrostedGlassButton(
@@ -303,12 +439,28 @@ fun FrostedGlassButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "frostedButtonPressScale",
+    )
     Box(
         modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .frostedGlass(shape, spec, scheme, shadowRadius = 8.dp)
             .clip(shape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         content()
