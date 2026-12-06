@@ -351,13 +351,16 @@ fun GlassButton(
                 // wraps both the sampled glass and the content, so the
                 // two deform as one (Marea applies the same block to
                 // its backdrop layerBlock and its content layer).
-                if (size.width > 0 && size.height > 0) {
-                    val width = size.width.toFloat()
-                    val height = size.height.toFloat()
+                // `this.size` is the layer's IntSize — the bare name
+                // would resolve to this composable's Dp `size` param.
+                val layerSize = this.size
+                if (layerSize.width > 0 && layerSize.height > 0) {
+                    val width = layerSize.width.toFloat()
+                    val height = layerSize.height.toFloat()
                     val progress = deform.pressProgress
                     val scale = lerp(1f, 1f + 4f.dp.toPx() / height, progress)
 
-                    val maxOffset = size.minDimension
+                    val maxOffset = layerSize.minDimension
                     val initialDerivative = 0.05f
                     val offset = deform.offset
                     translationX = maxOffset * tanh(initialDerivative * offset.x / maxOffset)
@@ -366,10 +369,10 @@ fun GlassButton(
                     val maxDragScale = 4f.dp.toPx() / height
                     val offsetAngle = atan2(offset.y, offset.x)
                     scaleX = scale +
-                        maxDragScale * abs(cos(offsetAngle) * offset.x / size.maxDimension) *
+                        maxDragScale * abs(cos(offsetAngle) * offset.x / layerSize.maxDimension) *
                         (width / height).fastCoerceAtMost(1f)
                     scaleY = scale +
-                        maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension) *
+                        maxDragScale * abs(sin(offsetAngle) * offset.y / layerSize.maxDimension) *
                         (height / width).fastCoerceAtMost(1f)
                 }
             }
