@@ -1,3 +1,7 @@
+## v1.8.14
+
+- 规范 §9.7 形变口径纠正：采样 GlassButton（话题列表刷新 FAB、图片查看器关闭/分享/下载钮）的形变从 v1.8.13 的均匀按压增长换成 Marea 历史页悬浮钮同款的「原地拖拽形变」——新增 GlassDragDeform（Kyant catalog 的 InteractiveHighlight + DragGestureInspector 移植）：手指按住拖动时钮留在原地、沿拖动方向定向拉伸（tanh 橡皮筋小位移 + 按拖动角分解的方向拉伸，各上限 +4dp），透镜随按压进度增强、跟指高光跟随指尖，松手位置弹簧（ζ0.5/k300）回弹。普通点按照常点击；拖动超过 touch slop 不触发点击。Dock 药丸与磨砂圆钮不动。
+
 ## v1.8.11
 
 - 合并上游 v1.1.21（共同祖先 v1.1.17 起 18 提交）：帖子列表/正文字号独立设置、评分卡与扩展 BBCode 渲染（style/fixsize/成就/加密/B 站/基线偏移）、滑动收藏、话题排序跨会话持久化、5 个 Bugly 崩溃修复与小修复批（图片页码、匿名名截断、设置标签对齐、长帖滑杆、回复菜单与签名）；Kotlin 2.4.21 与 liblogic.so/protobuf 随上游更新。fork 定制（SharedNav、详情页重构、窗内跳页、Plus 解锁）全部保留。

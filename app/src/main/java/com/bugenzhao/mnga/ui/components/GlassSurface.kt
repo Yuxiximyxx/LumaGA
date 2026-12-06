@@ -1,7 +1,6 @@
 package com.bugenzhao.mnga.ui.components
 
 import android.os.Build
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,8 +25,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import androidx.compose.ui.util.fastCoerceAtMost
+import androidx.compose.ui.util.lerp
 import com.bugenzhao.mnga.ui.root.DockScheme
 import com.bugenzhao.mnga.ui.root.GlassSpec
 import com.bugenzhao.mnga.ui.root.glassTintBase
@@ -38,7 +36,12 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.tanh
 
 /** The veil color a glass surface paints over its sampled backdrop. */
 fun glassTintColor(spec: GlassSpec, scheme: DockScheme): Color =
@@ -61,12 +64,13 @@ fun glassTintColor(spec: GlassSpec, scheme: DockScheme): Color =
  * (the tab dock's aligned rim model uses it — see MainTabDock); null
  * keeps the plain default-color shadow every other surface shares.
  *
- * [pressProgress] (§9.7 press deformation, v1.8.13): an optional live
+ * [pressProgress] (§9.7 drag deformation, v1.8.14): an optional live
  * 0..1 press drive — while it rises, the lens strengthens (×1.75 at
  * full press) and the specular highlight brightens, so a pressed
  * button's glass visibly reacts; at rest (0) the surface is the plain
  * spec, value for value. Read inside the draw effects, exactly as the
- * dock pill reads its DampedDragAnimation.
+ * dock pill reads its DampedDragAnimation. [GlassButton] feeds it
+ * from its [GlassDragDeform].
  */
 fun Modifier.liquidGlass(
     backdrop: LayerBackdrop,
@@ -303,73 +307,24 @@ fun FrostedCircleButton(
 }
 
 /**
- * The §9.7 press-deformation engine for sampled glass buttons
- * (v1.8.13), modeled on the dock pill's DampedDragAnimation: the same
- * Kyant catalog spring set — press progress on spring(ζ 1.0, k 1000),
- * scaleX on spring(ζ 0.6, k 250), scaleY on spring(ζ 0.7, k 250). The
- * two scale springs' different damping is what makes the growth and
- * the release read as jelly rather than a uniform zoom: X and Y
- * overshoot out of phase and settle with a wobble.
- *
- * Press-only by design: the buttons it drives (the topic-list refresh
- * FAB, the image viewer's overlay buttons) sit at FIXED anchors — the
- * FAB's dock-grouped placement is a shipped decision (v1.8.4) — so
- * there is no free-drag repositioning and no velocity term; the
- * deformation follows the press, and [release] springs everything
- * back to the rest state (progress 0, scale 1). The layout size never
- * participates: consumers apply the scale in a graphics layer and the
- * press progress inside the backdrop effects.
- */
-class GlassPressDeform(private val scope: CoroutineScope) {
-
-    private val pressProgressAnimation = Animatable(0f, 0.001f)
-    private val scaleXAnimation = Animatable(1f, 0.001f)
-    private val scaleYAnimation = Animatable(1f, 0.001f)
-
-    val pressProgress: Float get() = pressProgressAnimation.value
-    val scaleX: Float get() = scaleXAnimation.value
-    val scaleY: Float get() = scaleYAnimation.value
-
-    fun press() {
-        scope.launch {
-            launch { pressProgressAnimation.animateTo(1f, PRESS_SPEC) }
-            launch { scaleXAnimation.animateTo(PRESSED_SCALE, SCALE_X_SPEC) }
-            launch { scaleYAnimation.animateTo(PRESSED_SCALE, SCALE_Y_SPEC) }
-        }
-    }
-
-    fun release() {
-        scope.launch {
-            launch { pressProgressAnimation.animateTo(0f, PRESS_SPEC) }
-            launch { scaleXAnimation.animateTo(1f, SCALE_X_SPEC) }
-            launch { scaleYAnimation.animateTo(1f, SCALE_Y_SPEC) }
-        }
-    }
-
-    private companion object {
-        val PRESS_SPEC = spring(1f, 1000f, 0.001f)
-        val SCALE_X_SPEC = spring(0.6f, 250f, 0.001f)
-        val SCALE_Y_SPEC = spring(0.7f, 250f, 0.001f)
-
-        /** Growth at full press; the dock pill's 78/56 targets a wide
-         * capsule — a round button reads right at a gentler 1.18. */
-        const val PRESSED_SCALE = 1.18f
-    }
-}
-
-/**
  * A floating glass button: [size] × [size] (or as given) of liquid glass
  * with centered content. Used for the topic-list refresh FAB, the
  * page-indicator siblings and the image viewer's overlay buttons — all
  * following the one glass material setting.
  *
- * §9.7 (v1.8.13): the button carries the [GlassPressDeform] press
- * deformation — while pressed, its scale springs grow it with the
- * jelly wobble and its lens strengthens (see [liquidGlass]'s
- * pressProgress); on release everything springs back to the rest
- * spec. Same recipe family as the dock pill and the Marea floating
- * button (Kyant drag/press lens), press-driven because the button's
- * anchor is fixed.
+ * §9.7 (v1.8.14): the button carries the [GlassDragDeform] in-place
+ * drag deformation — the exact recipe of Marea's history-page
+ * floating button (Kyant catalog LiquidButton), replacing v1.8.13's
+ * uniform press growth. The button stays on its anchor: the layer
+ * math below is Marea's LiquidGlassSurface liquidLayer, value for
+ * value — a uniform press growth of up to +4dp, a tanh-compressed
+ * rubber-band translation toward the finger (0.05 initial derivative,
+ * capped by the small dimension), and a directional stretch along
+ * the drag axis of up to +4dp, decomposed by the drag angle and
+ * normalized by the large dimension. The finger-following specular
+ * highlight and the lens boost ride on the same press progress.
+ * Plain taps click as before; a drag past the touch slop suppresses
+ * the click (see [GlassDragDeform.consumeClickSuppression]).
  */
 @Composable
 fun GlassButton(
@@ -386,18 +341,37 @@ fun GlassButton(
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val deform = remember { GlassPressDeform(scope) }
+    val deform = remember { GlassDragDeform(scope) }
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    LaunchedEffect(pressed) {
-        if (pressed) deform.press() else deform.release()
-    }
     Box(
         modifier
             .size(size)
             .graphicsLayer {
-                scaleX = deform.scaleX
-                scaleY = deform.scaleY
+                // Marea's liquidLayer, applied to the one layer that
+                // wraps both the sampled glass and the content, so the
+                // two deform as one (Marea applies the same block to
+                // its backdrop layerBlock and its content layer).
+                if (size.width > 0 && size.height > 0) {
+                    val width = size.width.toFloat()
+                    val height = size.height.toFloat()
+                    val progress = deform.pressProgress
+                    val scale = lerp(1f, 1f + 4f.dp.toPx() / height, progress)
+
+                    val maxOffset = size.minDimension
+                    val initialDerivative = 0.05f
+                    val offset = deform.offset
+                    translationX = maxOffset * tanh(initialDerivative * offset.x / maxOffset)
+                    translationY = maxOffset * tanh(initialDerivative * offset.y / maxOffset)
+
+                    val maxDragScale = 4f.dp.toPx() / height
+                    val offsetAngle = atan2(offset.y, offset.x)
+                    scaleX = scale +
+                        maxDragScale * abs(cos(offsetAngle) * offset.x / size.maxDimension) *
+                        (width / height).fastCoerceAtMost(1f)
+                    scaleY = scale +
+                        maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension) *
+                        (height / width).fastCoerceAtMost(1f)
+                }
             }
             .liquidGlass(
                 backdrop, shape, spec, scheme,
@@ -411,8 +385,10 @@ fun GlassButton(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
                 enabled = enabled,
-                onClick = onClick,
-            ),
+                onClick = { if (!deform.consumeClickSuppression()) onClick() },
+            )
+            .then(if (enabled) deform.highlightModifier else Modifier)
+            .then(if (enabled) deform.gestureModifier else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content()
