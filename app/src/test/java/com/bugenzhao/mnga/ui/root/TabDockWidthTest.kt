@@ -5,29 +5,32 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Contract of the adaptive dock width (v1.7.2): width = tab count ×
- * slot width + inner padding on both sides, capped at screen width
- * − 32dp and at the absolute [TabDockMaxWidth]. Fewer tabs ⇒ narrower
- * capsule; the slot a tab actually gets is never squeezed below
- * [TabDockSlotWidth] by the natural-width term.
+ * Contract of the dock width: the per-count table of the 2026-12-06
+ * layout spec (§4 — 2 tabs 224dp, 3 tabs 288dp, 4 tabs 320dp, 5+ tabs
+ * the screen width − 32dp), capped at screen width − 32dp and at the
+ * absolute [TabDockMaxWidth]. Before v1.8.10 the rule was the v1.7.2
+ * hug-the-tabs formula (count × [TabDockSlotWidth] + inner padding).
  */
 class TabDockWidthTest {
 
     @Test
-    fun `two tabs on a phone-width screen`() {
-        // 2 × 72 + 2 × 6 = 156dp — the shipped two-tab dock.
-        assertEquals(156.dp, tabDockWidth(2, 390.dp))
+    fun `two tabs take the spec table width`() {
+        assertEquals(224.dp, tabDockWidth(2, 390.dp))
     }
 
     @Test
-    fun `four tabs get roomier, never squeezed to a fixed fraction`() {
-        // 4 × 72 + 12 = 300dp (the old fixed 58% of 390dp was ≈226dp).
-        assertEquals(300.dp, tabDockWidth(4, 390.dp))
+    fun `three tabs take the spec table width`() {
+        assertEquals(288.dp, tabDockWidth(3, 390.dp))
+    }
+
+    @Test
+    fun `four tabs take the spec table width`() {
+        assertEquals(320.dp, tabDockWidth(4, 390.dp))
     }
 
     @Test
     fun `screen cap keeps 32dp of total margin`() {
-        // Natural 8 × 72 + 12 = 588dp, screen 360dp ⇒ 360 − 32 = 328dp.
+        // 8 tabs ⇒ natural width is the screen width − 32 = 328dp.
         assertEquals(328.dp, tabDockWidth(8, 360.dp))
     }
 
@@ -41,5 +44,10 @@ class TabDockWidthTest {
         assertEquals(72.dp, TabDockSlotWidth)
         assertEquals(6.dp, TabDockInnerPadding)
         assertEquals(68.dp, TabDockHeight)
+    }
+
+    @Test
+    fun `bottom gap follows the spec`() {
+        assertEquals(16.dp, TabDockBottomGap)
     }
 }

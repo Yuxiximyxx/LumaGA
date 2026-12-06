@@ -103,31 +103,47 @@ val TabDockInnerPadding = 6.dp
 val TabDockMaxWidth = 380.dp
 
 /**
- * Dock width rule (v1.7.2, unified across the sister forks): the
- * capsule hugs its tabs — [tabCount] slots of [TabDockSlotWidth] plus
- * the inner padding on both sides — capped at the screen width minus
- * 32dp and at [TabDockMaxWidth]. Fewer tabs ⇒ a narrower capsule (the
- * old fixed ≈58%-of-screen width squeezed many-tab docks and left
- * two-tab docks mostly empty).
+ * Dock width rule: the per-count table of the 2026-12-06 layout spec
+ * (§4 — 2 tabs 224dp, 3 tabs 288dp, 4 tabs 320dp, 5+ tabs the screen
+ * width minus 32dp split evenly), capped at the screen width minus
+ * 32dp and at [TabDockMaxWidth]. Before v1.8.10 the rule was the
+ * v1.7.2 hug-the-tabs formula ([TabDockSlotWidth] per slot plus the
+ * inner padding), which put the four-tab dock at 300dp; the spec
+ * table puts it at 320dp. The slot width is derived from the dock
+ * width at the call site, so the pill and the gesture machine follow
+ * automatically.
  */
 fun tabDockWidth(tabCount: Int, screenWidth: Dp): Dp {
-    val natural = TabDockSlotWidth * tabCount + TabDockInnerPadding * 2
+    val natural = when (tabCount) {
+        2 -> 224.dp
+        3 -> 288.dp
+        4 -> 320.dp
+        else -> if (tabCount >= 5) {
+            screenWidth - 32.dp
+        } else {
+            TabDockSlotWidth * tabCount + TabDockInnerPadding * 2
+        }
+    }
     val screenCap = (screenWidth - 32.dp).coerceAtLeast(0.dp)
     return minOf(natural, screenCap, TabDockMaxWidth)
 }
 
-/** Gap between the dock's bottom edge and the system navigation-bar area. */
-val TabDockBottomGap = 10.dp
+/**
+ * Gap between the dock's bottom edge and the system navigation-bar
+ * area: 16dp since v1.8.10 (layout spec §4; was 10dp).
+ */
+val TabDockBottomGap = 16.dp
 
 /**
  * Bottom content padding tab-root scroll containers need so their last item
  * can scroll fully clear of the floating dock: dock height + its bottom gap
- * + breathing room + the device's own navigation-bar inset (the dock floats
- * above that inset via navigationBarsPadding in the root shell).
+ * + 28dp of breathing room + the device's own navigation-bar inset — the
+ * layout spec's inset + 112dp total (the dock floats above that inset via
+ * navigationBarsPadding in the root shell).
  */
 @Composable
 fun tabDockContentBottomPadding(): Dp =
-    TabDockHeight + TabDockBottomGap + 16.dp +
+    TabDockHeight + TabDockBottomGap + 28.dp +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 enum class DockScheme { Dark, Light, Classic }
