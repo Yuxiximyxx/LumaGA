@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="96" alt="泥坛图标"></p>
+
 # 泥坛（LumaGA）
 
 MIUIX 风格的 NGA（bbs.nga.cn）第三方客户端。界面走 HyperOS 的设计语言：液态玻璃悬浮 Dock、Miuix 真组件、大标题顶栏，浏览、回帖、收藏、短消息一应俱全。
