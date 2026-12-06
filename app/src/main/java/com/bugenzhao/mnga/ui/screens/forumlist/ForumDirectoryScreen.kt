@@ -47,7 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +60,9 @@ import com.bugenzhao.mnga.protos.datamodel.Forum
 import com.bugenzhao.mnga.ui.components.LoadingRow
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
 import com.bugenzhao.mnga.ui.components.MiuixMenuItem
+import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
+import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
+import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
 import com.bugenzhao.mnga.ui.root.LocalDockBackdrop
@@ -144,10 +149,33 @@ private fun ForumDirectoryScreenContent(navigator: Navigator) {
         }
     }
 
+    // §9.8 (v1.8.16): progressive-blur state for the in-content
+    // title overlay, and the overlay's measured height (status zone
+    // included) feeding the list's top content padding — the same
+    // shape TopicListScreen got in v1.8.15. (v1.8.14/15 skipped this
+    // page as a "directory page"; it is a full-screen tab root whose
+    // content scrolls to the top edge, which §9.8 covers all the
+    // same — on device the title row hard-clipped at the viewport
+    // top with no blur band.)
+    val topBarBlurState = rememberTopBarBlurState()
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars),
     ) { padding ->
+        // The list layer runs the full height under the title
+        // overlay; the overlay's measured height is reserved as the
+        // list's own top content padding, so the first screenful
+        // composes exactly as before and scrolled rows slide under
+        // the progressive-blur band.
+        val listTopPadding = if (headerHeight > 0.dp) {
+            headerHeight + 8.dp
+        } else {
+            padding.calculateTopPadding() + 64.dp
+        }
+        Box(Modifier.fillMaxSize()) {
         val navStack by navigator.stack.collectAsState()
         val dockSource = rememberDockBackdropSourceModifier(
             navStack.lastOrNull() is Route.Forums,
@@ -155,99 +183,24 @@ private fun ForumDirectoryScreenContent(navigator: Navigator) {
         PullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = refresh,
-            modifier = Modifier.fillMaxSize().padding(padding).then(dockSource),
+            // §9.8: extends under the title overlay — Haze source
+            // outside, the Kyant dock recording inside, the two
+            // chains never interact; only the Scaffold's bottom
+            // inset stays on the container.
+            modifier = Modifier.fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+                .topBarBlurSource(topBarBlurState)
+                .then(dockSource),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 8.dp,
+                    top = listTopPadding,
                     bottom = tabDockContentBottomPadding(),
                 ),
             ) {
-                // ---- Large title + actions.
-                item(key = "directory-title") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "版面",
-                            style = MiuixTheme.textStyles.title1,
-                            fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        RoundBarButton(
-                            onClick = { editMode = !editMode },
-                            contentDescription = "管理常逛版面",
-                        ) {
-                            Icon(
-                                if (editMode) Icons.Outlined.Check
-                                else Icons.Outlined.PlaylistAddCheck,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        // v1.8.2: 显示 menu — the two section switches.
-                        // (The pinned section's own 管理 button was the
-                        // duplicate of the manage toggle above and is
-                        // gone; this button carries display options.)
-                        Box {
-                            RoundBarButton(
-                                onClick = { displayMenuExpanded = true },
-                                contentDescription = "显示设置",
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Visibility,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                )
-                            }
-                            MiuixDropdownMenu(
-                                expanded = displayMenuExpanded,
-                                onDismissRequest = { displayMenuExpanded = false },
-                                alignment = PopupPositionProvider.Align.End,
-                            ) {
-                                MiuixMenuItem(
-                                    text = "显示常逛版面",
-                                    showCheck = showPinned,
-                                    onClick = {
-                                        App.prefs.directoryShowPinned.value = !showPinned
-                                    },
-                                )
-                                MiuixMenuItem(
-                                    text = "显示收藏版面",
-                                    showCheck = showFavorites,
-                                    onClick = {
-                                        App.prefs.directoryShowFavorites.value = !showFavorites
-                                    },
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        // The page's only search entry (v1.8.3): the
-                        // title-row button, the same pattern as the home
-                        // and topic-list headers. The search capsule that
-                        // used to sit under the title duplicated it and
-                        // is gone.
-                        RoundBarButton(
-                            onClick = { navigator.push(Route.GlobalSearch()) },
-                            contentDescription = L.str(context, "Search"),
-                        ) {
-                            Icon(
-                                Icons.Outlined.Search,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
 
                 // ---- Pinned （常逛版面）. Renders only while its 显示
                 // switch is on (v1.8.2). Management lives solely in the
@@ -374,6 +327,102 @@ private fun ForumDirectoryScreenContent(navigator: Navigator) {
                     }
                 }
             }
+        }
+        // §9.8: the title row as an overlay — status zone plus
+        // the title / action row — backed by the progressive
+        // blur of the list beneath. Its round buttons stay
+        // independent solid buttons above the band, never part
+        // of the blur's source (the source is the list layer
+        // only).
+        TopBarProgressiveBlur(topBarBlurState) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .onSizeChanged { size ->
+                        headerHeight = with(density) { size.height.toDp() }
+                    },
+            ) {
+                Spacer(Modifier.height(padding.calculateTopPadding()))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "版面",
+                        style = MiuixTheme.textStyles.title1,
+                        fontWeight = FontWeight.Bold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    RoundBarButton(
+                        onClick = { editMode = !editMode },
+                        contentDescription = "管理常逛版面",
+                    ) {
+                        Icon(
+                            if (editMode) Icons.Outlined.Check
+                            else Icons.Outlined.PlaylistAddCheck,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    // v1.8.2: 显示 menu — the two section switches.
+                    // (The pinned section's own 管理 button was the
+                    // duplicate of the manage toggle above and is
+                    // gone; this button carries display options.)
+                    Box {
+                        RoundBarButton(
+                            onClick = { displayMenuExpanded = true },
+                            contentDescription = "显示设置",
+                        ) {
+                            Icon(
+                                Icons.Outlined.Visibility,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+                        MiuixDropdownMenu(
+                            expanded = displayMenuExpanded,
+                            onDismissRequest = { displayMenuExpanded = false },
+                            alignment = PopupPositionProvider.Align.End,
+                        ) {
+                            MiuixMenuItem(
+                                text = "显示常逛版面",
+                                showCheck = showPinned,
+                                onClick = {
+                                    App.prefs.directoryShowPinned.value = !showPinned
+                                },
+                            )
+                            MiuixMenuItem(
+                                text = "显示收藏版面",
+                                showCheck = showFavorites,
+                                onClick = {
+                                    App.prefs.directoryShowFavorites.value = !showFavorites
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    // The page's only search entry (v1.8.3): the
+                    // title-row button, the same pattern as the home
+                    // and topic-list headers. The search capsule that
+                    // used to sit under the title duplicated it and
+                    // is gone.
+                    RoundBarButton(
+                        onClick = { navigator.push(Route.GlobalSearch()) },
+                        contentDescription = L.str(context, "Search"),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
         }
     }
 }

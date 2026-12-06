@@ -201,22 +201,39 @@ fun Modifier.liquidGlass(
  * contrast against the flat page color around it. Still no sampling,
  * no refraction: frost + highlight only, per the spec's non-sampling
  * glass clause.
+ *
+ * v1.8.16: the veil density is now a per-use parameter ([veilFloor] /
+ * [veilCap]). The dense default above stays for surfaces floating
+ * over unblurred content (the topic-details header pair and round
+ * reply button — raw post text under a thin veil would show shapes
+ * through it, the v1.8.7 lesson). The TOP-BAR buttons
+ * ([FrostedCircleButton]) pass a lighter pair instead: they sit on
+ * the §9.8 progressive-blur band, whose own 0.73 surface tint has
+ * already veiled and blurred whatever is beneath, so a 0.90+ veil
+ * on the button only stacked into a near-solid milky disc with the
+ * band's blur invisible through it. At the lighter floor roughly
+ * 40% of the band shows through (against ~10%), and the band's tint
+ * keeps the icon's contrast; the cap keeps higher-alpha glass
+ * presets from pushing the button back to near-solid. Still no
+ * sampling — a pure concentration change, reversible in one line.
  */
 fun Modifier.frostedGlass(
     shape: Shape,
     spec: GlassSpec,
     scheme: DockScheme,
     shadowRadius: Dp = 12.dp,
+    veilFloor: Float? = null,
+    veilCap: Float = 0.97f,
 ): Modifier {
     val tint = glassTintColor(spec, scheme)
     val frostAlpha = maxOf(
         tint.alpha * 1.5f,
-        when (scheme) {
+        veilFloor ?: when (scheme) {
             DockScheme.Dark -> 0.90f
             DockScheme.Light -> 0.92f
             DockScheme.Classic -> 0.92f
         },
-    ).coerceAtMost(0.97f)
+    ).coerceAtMost(veilCap)
     val frost = tint.copy(alpha = frostAlpha)
     val (rimTop, rimMid, rimBottom, sheenTop) = when (scheme) {
         DockScheme.Dark -> listOf(0.38f, 0.18f, 0.08f, 0.10f)
@@ -296,7 +313,18 @@ fun FrostedCircleButton(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .frostedGlass(CircleShape, glass.spec, glass.scheme, shadowRadius = 8.dp)
+            .frostedGlass(
+                CircleShape, glass.spec, glass.scheme, shadowRadius = 8.dp,
+                // v1.8.16: the top-bar veil trial (see frostedGlass) —
+                // floor 0.60/0.64, cap 0.75, against the dense
+                // default's 0.90/0.92 floor and 0.97 cap.
+                veilFloor = when (glass.scheme) {
+                    DockScheme.Dark -> 0.60f
+                    DockScheme.Light -> 0.64f
+                    DockScheme.Classic -> 0.64f
+                },
+                veilCap = 0.75f,
+            )
             .clip(CircleShape)
             .clickable(
                 interactionSource = interactionSource,
