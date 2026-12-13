@@ -623,14 +623,14 @@ fun FloatingTabDock(
                             .border(
                                 DockAlignedRimGlowWidth,
                                 dockRimBrush(
-                                    surround, hlScale,
+                                    surround, 1f,
                                     DockAlignedRimGlowFactor,
                                 ),
                                 shape,
                             )
                             .border(
                                 DockAlignedRimWidth,
-                                dockRimBrush(surround, hlScale, 1f),
+                                dockRimBrush(surround, 1f, 1f),
                                 shape,
                             )
                     } else {

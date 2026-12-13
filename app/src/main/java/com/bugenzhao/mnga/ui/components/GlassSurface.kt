@@ -299,25 +299,68 @@ fun FrostedCircleButton(
     content: @Composable () -> Unit,
 ) {
     val glass = com.bugenzhao.mnga.ui.root.rememberGlassSettings()
+    val backdrop = com.bugenzhao.mnga.ui.root.LocalScreenBackdrop.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Reduce motion (animator duration scale 0): no drag deformation.
+    val reduceMotion = remember(context) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }
+    if (backdrop != null && glass.glassEnabled) {
+        // True liquid glass (v1.10.0, spec 6.5): sampled backdrop +
+        // drag deformation, icon inside the deforming layer. The
+        // consumer sits in the top bar, outside the screen's recorded
+        // content subtree, over its full-height recording.
+        GlassButton(
+            backdrop = backdrop,
+            spec = glass.spec,
+            scheme = glass.scheme,
+            onClick = onClick,
+            modifier = modifier,
+            size = size,
+            enabled = enabled,
+            debugShowSample = glass.debugShowSample,
+            deformEnabled = !reduceMotion,
+            content = content,
+        )
+        return
+    }
+    // No screen backdrop to sample (or glass off): frosted/solid fill,
+    // but the same drag deformation with the icon in the deform layer
+    // — never press-scale alone.
+    val scope = rememberCoroutineScope()
+    val deform = remember { GlassDragDeform(scope) }
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
-        label = "frostedCirclePressScale",
-    )
     Box(
         modifier
             .size(size)
             .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+                val layerSize = this.size
+                if (layerSize.width > 0 && layerSize.height > 0 && !reduceMotion) {
+                    val width = layerSize.width.toFloat()
+                    val height = layerSize.height.toFloat()
+                    val progress = deform.pressProgress
+                    val scale = lerp(1f, 1f + 4f.dp.toPx() / height, progress)
+                    val maxOffset = layerSize.minDimension
+                    val initialDerivative = 0.05f
+                    val offset = deform.offset
+                    translationX = maxOffset * tanh(initialDerivative * offset.x / maxOffset)
+                    translationY = maxOffset * tanh(initialDerivative * offset.y / maxOffset)
+                    val maxDragScale = 4f.dp.toPx() / height
+                    val offsetAngle = atan2(offset.y, offset.x)
+                    scaleX = scale +
+                        maxDragScale * abs(cos(offsetAngle) * offset.x / layerSize.maxDimension) *
+                        (width / height).fastCoerceAtMost(1f)
+                    scaleY = scale +
+                        maxDragScale * abs(sin(offsetAngle) * offset.y / layerSize.maxDimension) *
+                        (height / width).fastCoerceAtMost(1f)
+                }
             }
             .frostedGlass(
                 CircleShape, glass.spec, glass.scheme, shadowRadius = 8.dp,
-                // v1.8.16: the top-bar veil trial (see frostedGlass) —
-                // floor 0.60/0.64, cap 0.75, against the dense
-                // default's 0.90/0.92 floor and 0.97 cap.
                 veilFloor = when (glass.scheme) {
                     DockScheme.Dark -> 0.60f
                     DockScheme.Light -> 0.64f
@@ -330,8 +373,10 @@ fun FrostedCircleButton(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
                 enabled = enabled,
-                onClick = onClick,
-            ),
+                onClick = { if (!deform.consumeClickSuppression()) onClick() },
+            )
+            .then(if (enabled && !reduceMotion) deform.highlightModifier else Modifier)
+            .then(if (enabled && !reduceMotion) deform.gestureModifier else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -411,6 +456,7 @@ fun GlassButton(
     enabled: Boolean = true,
     debugShowSample: Boolean = false,
     debugColor: Color = Color.Magenta,
+    deformEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -463,8 +509,8 @@ fun GlassButton(
                 enabled = enabled,
                 onClick = { if (!deform.consumeClickSuppression()) onClick() },
             )
-            .then(if (enabled) deform.highlightModifier else Modifier)
-            .then(if (enabled) deform.gestureModifier else Modifier),
+            .then(if (enabled && deformEnabled) deform.highlightModifier else Modifier)
+            .then(if (enabled && deformEnabled) deform.gestureModifier else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content()

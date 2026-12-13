@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.filled.PersonRemoveAlt1
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.runtime.Composable
@@ -110,7 +111,7 @@ private fun PersonalCenterScreenContent(navigator: Navigator) {
             // non-sampling.
             TopBarProgressiveBlur(topBarBlurState) {
                 TopAppBar(
-                    title = L.str(context, "Personal Center"),
+                    title = "我的",
                     color = Color.Transparent,
                 )
             }
@@ -195,8 +196,12 @@ private fun PersonalCenterContent(
         }
 
         if (signedIn) {
-            item(key = "section-quick") {
-                MenuCard {
+            // Spec 4.2: quick functions grouped by scene, group title
+            // outside the card (primary bar + 14sp Medium).
+            item(key = "section-messages") {
+                Column {
+                    com.bugenzhao.mnga.ui.components.SectionBarTitle("消息")
+                    MenuCard {
                     MenuRow(
                         icon = Icons.Filled.Notifications,
                         title = L.str(context, "Notifications"),
@@ -220,6 +225,13 @@ private fun PersonalCenterContent(
                             navigator.push(Route.ShortMessages)
                         }
                     }
+                    }
+                }
+            }
+            item(key = "section-content") {
+                Column {
+                    com.bugenzhao.mnga.ui.components.SectionBarTitle("我的内容")
+                    MenuCard {
                     MenuRow(
                         icon = Icons.Outlined.Badge,
                         title = L.str(context, "My Profile"),
@@ -244,6 +256,13 @@ private fun PersonalCenterContent(
                             navigator.push(Route.History)
                         }
                     }
+                    }
+                }
+            }
+            item(key = "section-manage") {
+                Column {
+                    com.bugenzhao.mnga.ui.components.SectionBarTitle("管理")
+                    MenuCard {
                     MenuRow(
                         icon = Icons.Outlined.Shield,
                         title = L.str(context, "Block Management"),
@@ -259,14 +278,16 @@ private fun PersonalCenterContent(
                     ) {
                         navigator.push(Route.BlockedUsers)
                     }
+                    }
                 }
             }
         }
 
         // Account switcher.
         item(key = "section-accounts") {
+          Column {
+            com.bugenzhao.mnga.ui.components.SectionBarTitle(L.str(context, "Accounts"))
             MenuCard {
-                SectionLabel(L.str(context, "Accounts"))
                 val accounts = allAuthInfos.sortedBy { it.uid }
                 accounts.forEach { info ->
                     key("acc-${info.uid}") {
@@ -311,7 +332,34 @@ private fun PersonalCenterContent(
                         App.authStorage.setIsSigning(true)
                     }
                 }
-                if (signedIn) {
+            }
+          }
+        }
+
+        // Settings and About: one navigation row each (spec 4.2).
+        item(key = "section-links") {
+          Column {
+            com.bugenzhao.mnga.ui.components.SectionBarTitle("设置与关于")
+            MenuCard {
+                MenuRow(
+                    icon = Icons.Filled.Settings,
+                    title = L.str(context, "Settings"),
+                ) {
+                    navigator.push(Route.Settings)
+                }
+                MenuRow(
+                    icon = Icons.Filled.Info,
+                    title = L.str(context, "About"),
+                ) {
+                    navigator.push(Route.About)
+                }
+            }
+          }
+        }
+
+        if (signedIn) {
+            item(key = "section-signout") {
+                MenuCard {
                     MenuRow(
                         icon = Icons.Filled.PersonRemoveAlt1,
                         title = L.str(context, "Sign Out"),
@@ -319,18 +367,6 @@ private fun PersonalCenterContent(
                     ) {
                         App.authStorage.clearCurrentAuth()
                     }
-                }
-            }
-        }
-
-        // App settings entry.
-        item(key = "section-links") {
-            MenuCard {
-                MenuRow(
-                    icon = Icons.Filled.Settings,
-                    title = L.str(context, "Settings"),
-                ) {
-                    navigator.push(Route.Settings)
                 }
             }
         }
@@ -367,16 +403,6 @@ private fun MenuCard(content: @Composable () -> Unit) {
     ) {
         Column { content() }
     }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
-    )
 }
 
 @Composable
