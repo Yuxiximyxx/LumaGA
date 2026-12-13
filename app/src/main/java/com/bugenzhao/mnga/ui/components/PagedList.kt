@@ -7,7 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -84,6 +94,7 @@ fun <Item : Any> PagedList(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     top.yukonga.miuix.kmp.basic.PullToRefresh(
         isRefreshing = state.isRefreshing,
         onRefresh = { dataSource.refreshAsync(sleepMillis = 500) },
@@ -158,5 +169,24 @@ fun <Item : Any> PagedList(
                 }
             }
         }
+    }
+    val showBackTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 30 } }
+    val scope = rememberCoroutineScope()
+    if (showBackTop) {
+        Box(
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 128.dp)
+                .size(44.dp).clip(CircleShape)
+                .background(MiuixTheme.colorScheme.surfaceContainer, CircleShape)
+                .border(1.dp, MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f), CircleShape)
+                .clickable { scope.launch { listState.animateScrollToItem(0) } },
+            contentAlignment = Alignment.Center,
+        ) {
+            top.yukonga.miuix.kmp.basic.Icon(
+                Icons.Filled.KeyboardArrowUp, contentDescription = "回到顶部",
+                tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp),
+            )
+        }
+    }
     }
 }

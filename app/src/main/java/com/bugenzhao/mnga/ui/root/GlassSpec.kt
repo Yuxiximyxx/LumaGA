@@ -225,6 +225,7 @@ data class GlassSettings(
     val scheme: DockScheme,
     /** Diagnostic mode (settings toggle): render the raw sample. */
     val debugShowSample: Boolean = false,
+    val glassEnabled: Boolean = true,
 )
 
 /**
@@ -246,6 +247,7 @@ fun rememberGlassSettings(): GlassSettings {
     val cDispersion by prefs.glassCustomDispersion.flow.collectAsState()
     val highlightScale by prefs.glassHighlightScale.flow.collectAsState()
     val debugShowSample by prefs.glassDebugShowSample.flow.collectAsState()
+    val glassEnabled by prefs.glassEnabled.flow.collectAsState()
     val systemDark = isSystemInDarkTheme()
 
     val material = DockGlassMaterial.fromRaw(materialRaw)
@@ -265,8 +267,14 @@ fun rememberGlassSettings(): GlassSettings {
         material = material,
         custom = custom,
         highlightScale = highlightScale,
-        spec = resolveGlassSpec(material, custom, highlightScale),
-        scheme = dockSchemeFor(ColorSchemeMode.fromRaw(colorSchemeRaw), systemDark),
+        spec = if (glassEnabled) resolveGlassSpec(material, custom, highlightScale)
+        else resolveGlassSpec(material, custom, highlightScale).copy(
+            tintAlphaDark = 1f, tintAlphaLight = 1f, tintAlphaClassic = 1f,
+            blurDp = 0f, saturation = 1f, refractionHeightDp = 0f,
+            refractionAmountDp = 0f, dispersion = 0f, highlightAlpha = 0f,
+        ),
+        scheme = if (systemDark) DockScheme.Dark else DockScheme.Light,
         debugShowSample = debugShowSample,
+        glassEnabled = glassEnabled,
     )
 }

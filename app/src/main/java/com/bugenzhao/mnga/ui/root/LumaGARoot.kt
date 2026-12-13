@@ -12,7 +12,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
@@ -30,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
@@ -64,6 +75,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.xah.navigation.component.SharedNavHost
 import com.xah.navigation.component.rememberNavController
 import kotlinx.coroutines.flow.filter
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -247,6 +259,8 @@ private fun BoxScope.MainTabBar(
     backdrop: LayerBackdrop,
 ) {
     val glass = rememberGlassSettings()
+    val floatingDock by App.prefs.floatingDockEnabled.flow.collectAsState()
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     val stack by navigator.stack.collectAsState()
     val current = stack.lastOrNull()
     val onTabRoot = current?.isTabRoot == true
@@ -270,17 +284,38 @@ private fun BoxScope.MainTabBar(
     // itself — during the page transition, so the sample is settled
     // well before the fade completes).
     AnimatedVisibility(
-        visible = onTabRoot,
+        visible = onTabRoot && !imeVisible,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .navigationBarsPadding()
-            .padding(bottom = TabDockBottomGap),
+            .then(if (floatingDock) Modifier.navigationBarsPadding().padding(bottom = TabDockBottomGap) else Modifier),
         enter = fadeIn(tween(250, easing = EaseOut)) +
             slideInVertically(tween(250, easing = EaseOut)) { it / 3 },
         exit = fadeOut(tween(150, easing = EaseOut)) +
             slideOutVertically(tween(150, easing = EaseOut)) { it / 3 },
     ) {
-        FloatingTabDock(
+        if (!floatingDock) {
+            // Spec §3 dual state: standard full-width bar when floating off.
+            Row(
+                Modifier.fillMaxWidth().background(MiuixTheme.colorScheme.surface)
+                    .navigationBarsPadding().height(64.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MainDockTabs.forEachIndexed { index, tab ->
+                    val selected = index == selectedIndex
+                    Column(
+                        Modifier.weight(1f).clickable { MainTabRoutes.getOrNull(index)?.let { navigator.selectTab(it) } }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(tab.icon, contentDescription = tab.label, modifier = Modifier.size(22.dp),
+                            tint = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(tab.label, fontSize = 11.sp,
+                            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    }
+                }
+            }
+        } else FloatingTabDock(
             tabs = MainDockTabs,
             selectedIndex = selectedIndex,
             onTabSelected = { index ->
@@ -316,11 +351,7 @@ internal fun NavigationHost(
             (context as? android.app.Activity)?.finish()
         } else {
             backPressedAt = now
-            android.widget.Toast.makeText(
-                context,
-                "再按一次退出LumaGA",
-                android.widget.Toast.LENGTH_SHORT,
-            ).show()
+            com.bugenzhao.mnga.model.ToastModel.showAuto(com.bugenzhao.mnga.model.ToastModel.Message.Success("再按一次退出LumaGA"))
         }
     }
 

@@ -234,10 +234,7 @@ fun AboutScreen(navigator: Navigator? = null) {
 
                 item(key = "version") {
                     Column(Modifier.fillMaxWidth()) {
-                        SmallTitle(
-                            text = L.str(context, "Version"),
-                            insideMargin = PaddingValues(start = 4.dp, bottom = 8.dp),
-                        )
+                        com.bugenzhao.mnga.ui.components.SectionBarTitle(L.str(context, "Version"))
                         GroupedList {
                             Column {
                                 GroupedRow(
@@ -256,10 +253,7 @@ fun AboutScreen(navigator: Navigator? = null) {
 
                 item(key = "project") {
                     Column(Modifier.fillMaxWidth()) {
-                        SmallTitle(
-                            text = L.str(context, "Project"),
-                            insideMargin = PaddingValues(start = 4.dp, bottom = 8.dp),
-                        )
+                        com.bugenzhao.mnga.ui.components.SectionBarTitle(L.str(context, "Project"))
                         GroupedList {
                             Column {
                                 GroupedRow(

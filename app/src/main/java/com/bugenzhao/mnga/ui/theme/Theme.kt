@@ -51,11 +51,11 @@ private fun scheme(accent: Color, dark: Boolean): ColorScheme {
             tertiary = blend(accent, Color(0xFFEFB8C8), 0.5f),
             background = Color(0xFF000000),
             onBackground = Color(0xFFF2F2F7),
-            surface = Color(0xFF1C1C1E),
+            surface = Color(0xFF242424),
             onSurface = Color(0xFFF2F2F7),
-            surfaceVariant = Color(0xFF2C2C2E),
+            surfaceVariant = Color(0xFF242424),
             onSurfaceVariant = Color(0xFFAEAEB2),
-            surfaceContainer = Color(0xFF2C2C2E),
+            surfaceContainer = Color(0xFF242424),
             surfaceContainerHigh = Color(0xFF3A3A3C),
             surfaceContainerHighest = Color(0xFF48484A),
             outline = Color(0xFF545458),
@@ -68,13 +68,13 @@ private fun scheme(accent: Color, dark: Boolean): ColorScheme {
             onPrimaryContainer = onContainer,
             secondary = blend(accent, Color(0xFF6E6E73), 0.55f),
             tertiary = blend(accent, Color(0xFFB36B7F), 0.5f),
-            background = Color(0xFFF2F2F7),
+            background = Color(0xFFF7F7F7),
             onBackground = Color(0xFF1C1C1E),
             surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF1C1C1E),
             surfaceVariant = Color(0xFFE5E5EA),
             onSurfaceVariant = Color(0xFF3A3A3C),
-            surfaceContainer = Color(0xFFF2F2F7),
+            surfaceContainer = Color(0xFFFFFFFF),
             surfaceContainerHigh = Color(0xFFE5E5EA),
             surfaceContainerHighest = Color(0xFFD1D1D6),
             outline = Color(0xFFC7C7CC),
@@ -118,13 +118,10 @@ fun LumaGATheme(
     colorSchemeMode: ColorSchemeMode,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (colorSchemeMode) {
-        ColorSchemeMode.AUTO -> isSystemInDarkTheme()
-        ColorSchemeMode.LIGHT -> false
-        ColorSchemeMode.DARK -> true
-        ColorSchemeMode.CLASSIC -> false
-    }
-    val accent = Color(if (dark) themeColor.darkColor else themeColor.lightColor)
+    // v1.9.0 spec §4.1: appearance follows system, default MIUIX blue only;
+    // legacy theme-color / color-scheme prefs are ignored.
+    val dark = isSystemInDarkTheme()
+    val accent = Color(if (dark) 0xFF277AF7 else 0xFF3482FF)
     
     // Sync system bar icon colors with theme (for transparent nav bar),
     // and re-assert full bar transparency on every scheme change
@@ -149,23 +146,10 @@ fun LumaGATheme(
     // color, mirroring how the Material scheme is built around it. CLASSIC
     // (the NGA yellow scheme) has no Miuix counterpart and maps to plain
     // light, since Miuix components are not used on classic-styled surfaces.
-    val miuixController = remember(colorSchemeMode, accent) {
-        ThemeController(
-            when (colorSchemeMode) {
-                ColorSchemeMode.AUTO -> MiuixColorSchemeMode.MonetSystem
-                ColorSchemeMode.LIGHT -> MiuixColorSchemeMode.MonetLight
-                ColorSchemeMode.DARK -> MiuixColorSchemeMode.MonetDark
-                ColorSchemeMode.CLASSIC -> MiuixColorSchemeMode.Light
-            },
-            keyColor = accent,
-        )
-    }
+    val miuixController = remember { ThemeController(MiuixColorSchemeMode.System) }
     MiuixTheme(controller = miuixController) {
         MaterialTheme(
-            colorScheme = when (colorSchemeMode) {
-                ColorSchemeMode.CLASSIC -> classicScheme(accent)
-                else -> scheme(accent, dark)
-            },
+            colorScheme = scheme(accent, dark),
             typography = LumaGATypography,
             content = content,
         )

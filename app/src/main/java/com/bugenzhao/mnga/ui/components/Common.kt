@@ -1,5 +1,6 @@
 package com.bugenzhao.mnga.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -327,5 +328,46 @@ fun ErrorPlaceholder(error: LogicException, onRetry: () -> Unit) {
                 color = MiuixTheme.colorScheme.onPrimary,
             )
         }
+    }
+}
+
+/** Spec §5 help icon: explanation lives behind ?, no confirm button. */
+@Composable
+fun HelpIcon(title: String, body: String) {
+    var show by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).clickable { show = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("?", style = MaterialTheme.typography.bodyMedium,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+    }
+    if (show) {
+        top.yukonga.miuix.kmp.extra.WindowDialog(
+            show = true, title = title, backgroundColor = dialogGlassColor(),
+            onDismissRequest = { show = false },
+        ) {
+            Column(
+                Modifier.heightIn(max = 560.dp)
+                    .androidx.compose.foundation.verticalScroll(
+                        androidx.compose.foundation.rememberScrollState()),
+            ) { Text(body, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+}
+
+/** Spec §4.1 group title: primary vertical bar + 14sp Medium. */
+@Composable
+fun SectionBarTitle(text: String) {
+    Row(
+        Modifier.padding(start = 4.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(width = 4.dp, height = 14.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(MiuixTheme.colorScheme.primary))
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface)
     }
 }

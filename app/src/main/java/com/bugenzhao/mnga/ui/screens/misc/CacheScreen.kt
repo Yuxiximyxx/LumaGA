@@ -254,10 +254,7 @@ private fun SectionCard(
 ) {
     Column(Modifier.fillMaxWidth()) {
         if (header != null) {
-            SmallTitle(
-                text = header,
-                insideMargin = PaddingValues(start = 28.dp, bottom = 6.dp),
-            )
+            com.bugenzhao.mnga.ui.components.SectionBarTitle(header)
         }
         GroupedList { Column { content() } }
         if (footer != null) {

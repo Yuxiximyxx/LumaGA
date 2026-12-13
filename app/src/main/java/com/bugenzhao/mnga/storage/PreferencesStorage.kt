@@ -205,6 +205,9 @@ class PreferencesStorage(private val prefs: SharedPreferences) {
     val directoryShowFavorites = boolPref("directoryShowFavorites", true)
     val alwaysShareImageAsFile = boolPref("alwaysShareImageAsFile", false)
     val useClassicIcon = boolPref("useClassicIcon", false)
+    /** Spec §4.1 interface switches (v1.9.0): floating dock / glass. */
+    val floatingDockEnabled = boolPref("floatingDockEnabled", true)
+    val glassEnabled = boolPref("glassEnabled", true)
 
     /** Default launcher icon follows the system day/night mode (v1.8.9
      * behavior, switchable since v1.8.11; off pins the day alias). */

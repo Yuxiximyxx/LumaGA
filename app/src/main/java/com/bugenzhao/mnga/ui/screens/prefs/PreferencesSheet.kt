@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -164,6 +166,8 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
     val downloadDirectoryUri by prefs.downloadDirectoryUri.flow.collectAsState()
     val compactTopicList by prefs.topicListRowStyle.flow.collectAsState()
     val clockInEnabled by prefs.clockInEnabled.flow.collectAsState()
+    val glassEnabled by prefs.glassEnabled.flow.collectAsState()
+    val floatingDock by prefs.floatingDockEnabled.flow.collectAsState()
     val autoClockInOnLaunch by prefs.autoClockInOnLaunch.flow.collectAsState()
 
     val defaultOrderRaw by prefs.defaultTopicListOrderRaw.flow.collectAsState()
@@ -309,6 +313,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
             }
         },
     ) { padding ->
+      Box(Modifier.fillMaxSize()) {
         LazyColumn(
             // §9.8: extends under the top bar; the Scaffold's top
             // inset moves into the list's own top content padding.
@@ -322,16 +327,11 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
         ) {
             // region General
             item(key = "general") {
-                Section(header = L.str(context, "General")) {
-                    PickerRow(
-                        title = L.str(context, "Color Scheme"),
-                        valueLabel = colorSchemeLabel(context, colorScheme),
-                        onClick = { picker = PickerKind.COLOR_SCHEME },
-                    )
-                    PickerRow(
-                        title = L.str(context, "Theme Color"),
-                        valueLabel = L.str(context, themeColor.label),
-                        onClick = { picker = PickerKind.THEME_COLOR },
+                Section(header = "界面") {
+                    SwitchRow(
+                        title = "玻璃质感",
+                        checked = glassEnabled,
+                        onChange = { prefs.glassEnabled.value = it },
                     )
                     PickerRow(
                         title = L.str(context, "Glass Material"),
@@ -484,6 +484,15 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                 }
             }
             // endregion
+            item(key = "dock") {
+                Section(header = "底栏") {
+                    SwitchRow(
+                        title = "悬浮底栏",
+                        checked = floatingDock,
+                        onChange = { prefs.floatingDockEnabled.value = it },
+                    )
+                }
+            }
             // region Topic List
             item(key = "topic-list") {
                 Section(header = L.str(context, "Topic List")) {
@@ -589,7 +598,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
 
             // region Appearance
             item(key = "appearance") {
-                Section(header = L.str(context, "Appearance")) {
+                Section(header = "文件") {
                     SwitchRow(
                         title = L.str(context, "Always Share Image as File"),
                         checked = alwaysShareImageAsFile,
@@ -655,7 +664,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
 
             // region Laboratory
             item(key = "laboratory") {
-                Section(header = L.str(context, "Laboratory")) {
+                Section(header = "签到") {
                     SwitchRow(
                         title = L.str(context, "Enable Clock In"),
                         checked = clockInEnabled,
@@ -673,7 +682,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
             // region About
             item(key = "about") {
                 Section(
-                    header = "泥坛 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    header = "关于",
                 ) {
                     NavigationRow(
                         title = L.str(context, "About"),
@@ -685,6 +694,29 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
             // endregion
         }
 
+        // Spec §6.10 floating filter capsules for this long grouped page.
+        val capsuleScope = rememberCoroutineScope()
+        val sections = listOf("界面","底栏","主题列表","主题详情","帖子行","文件","后端","签到","关于")
+        Row(
+            Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            sections.forEachIndexed { index, label ->
+                val selected = listState.firstVisibleItemIndex == index
+                Box(
+                    Modifier.clip(RoundedCornerShape(18.dp))
+                        .background(if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainer)
+                        .clickable { capsuleScope.launch { listState.animateScrollToItem(index) } }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Text(label, color = if (selected) Color.White else MiuixTheme.colorScheme.onSurface)
+                }
+            }
+        }
+      }
     }
     // region picker dialogs
     val currentPicker = picker
@@ -836,19 +868,15 @@ private fun Section(
         if (header != null) {
             // Miuix section title; left edge aligned with the grouped card
             // below (the list's 16dp content padding applies to both).
-            SmallTitle(
-                text = header,
-                insideMargin = PaddingValues(start = 4.dp, bottom = 8.dp),
-            )
+            com.bugenzhao.mnga.ui.components.SectionBarTitle(header)
         }
         GroupedList { Column { content() } }
         if (footer != null) {
-            Text(
-                footer,
-                style = MaterialTheme.typography.bodySmall,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(top = 6.dp, end = 16.dp),
-            )
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("说明", style = MaterialTheme.typography.bodySmall,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                com.bugenzhao.mnga.ui.components.HelpIcon(header ?: "说明", footer)
+            }
         }
     }
 }
@@ -970,7 +998,7 @@ private fun <T> PickerDialog(
         backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
             options.forEach { option ->
                 Row(
                     Modifier
@@ -980,14 +1008,16 @@ private fun <T> PickerDialog(
                             onSelect(option.value)
                             onDismiss()
                         }
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                        .heightIn(min = 56.dp).padding(vertical = 10.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    RadioButton(
-                        selected = option.value == selected,
-                        onClick = null,
-                    )
+                    if (option.value == selected) {
+                        Text("✓", color = MiuixTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold)
+                    } else {
+                        Spacer(Modifier.size(18.dp))
+                    }
                     if (option.dot != null) {
                         Box(Modifier.size(16.dp).background(option.dot, CircleShape))
                     }

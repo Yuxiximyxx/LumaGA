@@ -264,11 +264,7 @@ fun ImageViewerDialog(model: ViewingImageModel) {
                 if (granted) {
                     saveImage(scope, context, url) { ok -> toastImageResult(context, ok) }
                 } else {
-                    android.widget.Toast.makeText(
-                        context,
-                        "需要存储权限才能下载",
-                        android.widget.Toast.LENGTH_SHORT,
-                    ).show()
+                    com.bugenzhao.mnga.model.ToastModel.showAuto(com.bugenzhao.mnga.model.ToastModel.Message.Error("需要存储权限才能下载"))
                 }
             }
             Box(
@@ -562,11 +558,7 @@ private fun hasStoragePermission(context: Context): Boolean =
         PackageManager.PERMISSION_GRANTED
 
 private fun toastImageResult(context: Context, ok: Boolean) {
-    android.widget.Toast.makeText(
-        context,
-        if (ok) "已保存到 ${DownloadDestination.currentLabel()}" else "下载失败",
-        android.widget.Toast.LENGTH_SHORT,
-    ).show()
+    com.bugenzhao.mnga.model.ToastModel.showAuto(if (ok) com.bugenzhao.mnga.model.ToastModel.Message.Success("已保存到 ${DownloadDestination.currentLabel()}") else com.bugenzhao.mnga.model.ToastModel.Message.Error("下载失败"))
 }
 
 /** 下载图片到自定义目录，未配置时沿用公共「下载/LumaGA」目录。 */
