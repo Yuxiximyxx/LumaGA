@@ -37,7 +37,7 @@ import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -58,7 +58,6 @@ import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.ui.components.InitialAvatar
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
 import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
@@ -70,7 +69,6 @@ import com.bugenzhao.mnga.util.L
 @Composable
 fun BlockedUsersScreen(navigator: Navigator) {
     val context = LocalContext.current
-    val dialogBg = dialogGlassColor()
     val view = LocalView.current
     val storage = App.blockWords
     val words by storage.words.collectAsState()
@@ -147,11 +145,10 @@ fun BlockedUsersScreen(navigator: Navigator) {
     if (confirmUnblockAll) {
         // Miuix WindowDialog has no icon slot; the shield icon moves into
         // the content, and title/summary carry the old title/text.
-        WindowDialog(
+        GlassWindowDialog(
             show = true,
             title = L.str(context, "Unblock All Users?"),
             summary = L.str(context, "Their topics and replies will be visible again."),
-            backgroundColor = dialogBg,
             onDismissRequest = { confirmUnblockAll = false },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

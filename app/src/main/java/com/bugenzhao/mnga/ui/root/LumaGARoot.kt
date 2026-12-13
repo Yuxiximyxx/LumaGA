@@ -168,8 +168,13 @@ fun LumaGARoot(onNewIntent: (android.content.Intent) -> Unit) {
         // navigation surface and the global overlays for that reason.
         val screenBackdropRegistry =
             remember { ScreenBackdropRegistry<com.kyant.backdrop.backdrops.LayerBackdrop>() }
+        // Host-layer glass dialogs (v1.10.0): registered from any screen,
+        // rendered by GlassDialogHost below outside the recorded subtree.
+        val glassDialogRegistry =
+            remember { com.bugenzhao.mnga.ui.components.GlassDialogRegistry() }
         CompositionLocalProvider(
             LocalScreenBackdropRegistry provides screenBackdropRegistry,
+            com.bugenzhao.mnga.ui.components.LocalGlassDialogRegistry provides glassDialogRegistry,
         ) {
         Surface(Modifier.fillMaxSize(), color = MiuixTheme.colorScheme.background) {
             CompositionLocalProvider(
@@ -191,7 +196,11 @@ fun LumaGARoot(onNewIntent: (android.content.Intent) -> Unit) {
                     ) {
                         NavigationHost(navigator, editor)
                     }
-                    MainTabBar(navigator, dockBackdrop)
+                    MainTabBar(navigator, dockBackdrop, editor)
+                    com.bugenzhao.mnga.ui.components.GlassDialogHost(
+                        registry = glassDialogRegistry,
+                        fallbackBackdrop = dockBackdrop,
+                    )
                 }
             }
         }
@@ -258,10 +267,20 @@ private val MainTabRoutes = listOf(
 private fun BoxScope.MainTabBar(
     navigator: Navigator,
     backdrop: LayerBackdrop,
+    editor: com.bugenzhao.mnga.ui.editor.EditorController? = null,
 ) {
     val glass = rememberGlassSettings()
     val floatingDock by App.prefs.floatingDockEnabled.flow.collectAsState()
     val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    // Dialog/sheet present: hide the dock glass layer, restore on close
+    // (user rule v1.10.0; AnimatedVisibility fades it, no flash).
+    val dialogPresent = com.bugenzhao.mnga.ui.components.rememberGlassDialogPresent()
+    val isSigning by App.authStorage.isSigning.collectAsState()
+    val postEditorShown by (editor?.postReply?.showEditor
+        ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+    val smEditorShown by (editor?.shortMessage?.showEditor
+        ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+    val overlayPresent = dialogPresent || isSigning || postEditorShown || smEditorShown
     val stack by navigator.stack.collectAsState()
     val current = stack.lastOrNull()
     val onTabRoot = current?.isTabRoot == true
@@ -285,7 +304,7 @@ private fun BoxScope.MainTabBar(
     // itself — during the page transition, so the sample is settled
     // well before the fade completes).
     AnimatedVisibility(
-        visible = onTabRoot && !imeVisible,
+        visible = onTabRoot && !imeVisible && !overlayPresent,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .then(if (floatingDock) Modifier.navigationBarsPadding().padding(bottom = TabDockBottomGap) else Modifier),
@@ -322,7 +341,6 @@ private fun BoxScope.MainTabBar(
             onTabSelected = { index ->
                 MainTabRoutes.getOrNull(index)?.let { navigator.selectTab(it) }
             },
-            glassMaterial = glass.material,
             spec = glass.spec,
             scheme = glass.scheme,
             backdrop = backdrop,

@@ -7,8 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.storage.ColorSchemeMode
-import com.bugenzhao.mnga.storage.DockGlassMaterial
-import com.bugenzhao.mnga.storage.GlassCustom
 
 /**
  * The fully-resolved glass parameters every glass surface in the app
@@ -50,11 +48,7 @@ data class GlassSpec(
      * fixed-strength shader, so the value only gates it — its strength
      * corresponds to the recipes' ≈0.2 step). */
     val dispersion: Float,
-    /** Kyant Highlight alpha after the user's highlight trim. */
     val highlightAlpha: Float,
-    /** The user's highlight trim (0–2, 1 = preset); also scales the
-     * dock's own rim-light bands. */
-    val highlightScale: Float,
 ) {
     fun tintAlpha(scheme: DockScheme): Float = when (scheme) {
         DockScheme.Dark -> tintAlphaDark
@@ -64,15 +58,6 @@ data class GlassSpec(
 
     val chromaticAberration: Boolean get() = dispersion > 0f
 
-    /** Materialize this spec as a stored slider block (dark-anchored). */
-    fun toCustom(): GlassCustom = GlassCustom(
-        tintAlpha = tintAlphaDark,
-        blurDp = blurDp,
-        saturation = saturation,
-        refractionHeightDp = refractionHeightDp,
-        refractionAmountDp = refractionAmountDp,
-        dispersion = dispersion,
-    )
 }
 
 /** Veil hue per scheme; the material identity lives in the alpha. */
@@ -89,85 +74,23 @@ fun glassContentColor(scheme: DockScheme): Color = when (scheme) {
     DockScheme.Classic -> Color(0xFF6B5D3E)
 }
 
-/** The three preset rows of the calibration table (highlight trim = 1). */
-fun glassPreset(material: DockGlassMaterial): GlassSpec = when (material) {
-    DockGlassMaterial.FROSTED -> GlassSpec(
-        tintAlphaDark = 0.55f,
-        tintAlphaLight = 0.58f,
-        tintAlphaClassic = 0.88f,
-        blurDp = 20f,
-        saturation = 1.3f,
-        refractionHeightDp = 20f,
-        refractionAmountDp = 6f,
-        dispersion = 0f,
-        highlightAlpha = 0.45f,
-        highlightScale = 1f,
-    )
-    DockGlassMaterial.CLEAR -> GlassSpec(
-        tintAlphaDark = 0.16f,
-        tintAlphaLight = 0.18f,
-        tintAlphaClassic = 0.45f,
-        blurDp = 6f,
-        saturation = 1.8f,
-        refractionHeightDp = 16f,
-        refractionAmountDp = 10f,
-        dispersion = 0f,
-        highlightAlpha = 0.8f,
-        highlightScale = 1f,
-    )
-    DockGlassMaterial.LIQUID -> GlassSpec(
-        tintAlphaDark = 0.32f,
-        tintAlphaLight = 0.32f,
-        tintAlphaClassic = 0.22f,
-        blurDp = 8f,
-        saturation = 1.5f,
-        refractionHeightDp = 24f,
-        refractionAmountDp = 24f,
-        dispersion = 0.2f,
-        highlightAlpha = 1.0f,
-        highlightScale = 1f,
-    )
-}
-
 /**
- * The single resolution point for the effective spec: with no custom
- * block and a neutral highlight trim the result is the preset, value for
- * value (upgrades keep the look they had). A custom block replaces the
- * absolute fields; its dark-anchored tint scales the preset's light and
- * classic alphas by the same ratio. The highlight trim multiplies the
- * highlight alpha (clamped to 1) on top of either source.
+ * The one glass spec (v1.10.0: material tiers and fine-tuning sliders
+ * removed at the user's direction; old stored values are ignored).
+ * This is the former FROSTED default, value for value: thickest veil,
+ * big blur 20, restrained saturation 1.3, whisper of lens 20/6.
  */
-fun resolveGlassSpec(
-    material: DockGlassMaterial,
-    custom: GlassCustom?,
-    highlightScale: Float,
-): GlassSpec {
-    val preset = glassPreset(material)
-    val base = if (custom == null) {
-        preset
-    } else {
-        val tintRatio = if (preset.tintAlphaDark > 0f) {
-            custom.tintAlpha / preset.tintAlphaDark
-        } else {
-            1f
-        }
-        preset.copy(
-            tintAlphaDark = custom.tintAlpha,
-            tintAlphaLight = (preset.tintAlphaLight * tintRatio).coerceIn(0f, 1f),
-            tintAlphaClassic = (preset.tintAlphaClassic * tintRatio).coerceIn(0f, 1f),
-            blurDp = custom.blurDp,
-            saturation = custom.saturation,
-            refractionHeightDp = custom.refractionHeightDp,
-            refractionAmountDp = custom.refractionAmountDp,
-            dispersion = custom.dispersion,
-        )
-    }
-    if (highlightScale == 1f) return base
-    return base.copy(
-        highlightAlpha = (base.highlightAlpha * highlightScale).coerceIn(0f, 1f),
-        highlightScale = highlightScale,
-    )
-}
+fun defaultGlassSpec(): GlassSpec = GlassSpec(
+    tintAlphaDark = 0.55f,
+    tintAlphaLight = 0.58f,
+    tintAlphaClassic = 0.88f,
+    blurDp = 20f,
+    saturation = 1.3f,
+    refractionHeightDp = 20f,
+    refractionAmountDp = 6f,
+    dispersion = 0f,
+    highlightAlpha = 0.45f,
+)
 
 /**
  * Lens strength per floating-face size class, following the sister
@@ -198,17 +121,6 @@ fun GlassSpec.withLensScale(factor: Float): GlassSpec {
     )
 }
 
-/** Slider ranges of the glass fine-tuning section (settings). */
-object GlassRanges {
-    val TINT_ALPHA = 0f..0.8f
-    val REFRACTION_AMOUNT_DP = 0f..48f
-    val REFRACTION_HEIGHT_DP = 0f..40f
-    val BLUR_DP = 0f..30f
-    val SATURATION = 1.0f..2.2f
-    val DISPERSION = 0f..0.5f
-    val HIGHLIGHT_SCALE = 0f..2f
-}
-
 fun dockSchemeFor(mode: ColorSchemeMode, systemInDark: Boolean): DockScheme = when (mode) {
     ColorSchemeMode.CLASSIC -> DockScheme.Classic
     ColorSchemeMode.DARK -> DockScheme.Dark
@@ -218,9 +130,6 @@ fun dockSchemeFor(mode: ColorSchemeMode, systemInDark: Boolean): DockScheme = wh
 
 /** Everything a glass surface needs, resolved from the live settings. */
 data class GlassSettings(
-    val material: DockGlassMaterial,
-    val custom: GlassCustom?,
-    val highlightScale: Float,
     val spec: GlassSpec,
     val scheme: DockScheme,
     /** Diagnostic mode (settings toggle): render the raw sample. */
@@ -228,47 +137,15 @@ data class GlassSettings(
     val glassEnabled: Boolean = true,
 )
 
-/**
- * Subscribe to the glass settings and resolve the effective spec.
- * Reading through this helper is what makes slider drags take effect
- * app-wide the moment they happen.
- */
 @Composable
 fun rememberGlassSettings(): GlassSettings {
     val prefs = App.prefs
-    val materialRaw by prefs.tabDockGlassMaterialRaw.flow.collectAsState()
-    val colorSchemeRaw by prefs.colorSchemeRaw.flow.collectAsState()
-    val customEnabled by prefs.glassCustomEnabled.flow.collectAsState()
-    val cTint by prefs.glassCustomTintAlpha.flow.collectAsState()
-    val cBlur by prefs.glassCustomBlur.flow.collectAsState()
-    val cSaturation by prefs.glassCustomSaturation.flow.collectAsState()
-    val cRefrHeight by prefs.glassCustomRefractionHeight.flow.collectAsState()
-    val cRefrAmount by prefs.glassCustomRefractionAmount.flow.collectAsState()
-    val cDispersion by prefs.glassCustomDispersion.flow.collectAsState()
-    val highlightScale by prefs.glassHighlightScale.flow.collectAsState()
     val debugShowSample by prefs.glassDebugShowSample.flow.collectAsState()
     val glassEnabled by prefs.glassEnabled.flow.collectAsState()
     val systemDark = isSystemInDarkTheme()
-
-    val material = DockGlassMaterial.fromRaw(materialRaw)
-    val custom = if (customEnabled) {
-        GlassCustom(
-            tintAlpha = cTint,
-            blurDp = cBlur,
-            saturation = cSaturation,
-            refractionHeightDp = cRefrHeight,
-            refractionAmountDp = cRefrAmount,
-            dispersion = cDispersion,
-        )
-    } else {
-        null
-    }
     return GlassSettings(
-        material = material,
-        custom = custom,
-        highlightScale = highlightScale,
-        spec = if (glassEnabled) resolveGlassSpec(material, custom, highlightScale)
-        else resolveGlassSpec(material, custom, highlightScale).copy(
+        spec = if (glassEnabled) defaultGlassSpec()
+        else defaultGlassSpec().copy(
             tintAlphaDark = 1f, tintAlphaLight = 1f, tintAlphaClassic = 1f,
             blurDp = 0f, saturation = 1f, refractionHeightDp = 0f,
             refractionAmountDp = 0f, dispersion = 0f, highlightAlpha = 0f,

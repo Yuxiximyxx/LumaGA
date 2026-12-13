@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.extra.SuperBottomSheet
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,7 +43,6 @@ import com.bugenzhao.mnga.protos.service.AsyncRequest
 import com.bugenzhao.mnga.protos.service.UserSignatureUpdateRequest
 import com.bugenzhao.mnga.protos.service.UserSignatureUpdateResponse
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.util.L
 import kotlinx.coroutines.CoroutineScope
 
@@ -139,7 +138,6 @@ fun SignatureEditorSheet(
     val context = LocalContext.current
     val ctx by model.context.collectAsState()
     val isSending by model.isSending.collectAsState()
-    val dialogBg = dialogGlassColor()
     var showDiscardDialog by remember { mutableStateOf(false) }
 
     val text = ctx?.content ?: ""
@@ -151,7 +149,6 @@ fun SignatureEditorSheet(
     SuperBottomSheet(
         show = true,
         title = L.str(context, "Edit Signature"),
-        backgroundColor = dialogBg,
         onDismissRequest = {
             model.editorDismissed()
             onDismiss()
@@ -206,11 +203,10 @@ fun SignatureEditorSheet(
     }
 
     if (showDiscardDialog) {
-        WindowDialog(
+        GlassWindowDialog(
             show = true,
             title = L.str(context, "Discard the draft?"),
             summary = L.str(context, "Save the draft by swiping down to dismiss the editor."),
-            backgroundColor = dialogBg,
             onDismissRequest = { showDiscardDialog = false },
         ) {
             DialogConfirmRow(

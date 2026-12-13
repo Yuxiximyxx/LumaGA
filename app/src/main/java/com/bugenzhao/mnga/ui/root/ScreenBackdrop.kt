@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   recorded for the screen's whole composition lifetime — never
  *   attached/detached when a consumer appears;
  * - the **consumer** sits outside that recorded subtree;
- * - the effect chain is the one shared [resolveGlassSpec] resolution.
+ * - the effect chain is the one shared defaultGlassSpec.
  *
  * Why a screen-level [CompositionLocal]: Miuix 0.8.8's SuperListPopup
  * does not compose its content at the anchor call site. `PopupLayout`
@@ -57,10 +57,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   family, which needs an overlay host installed at the root plus a
  *   per-sheet migration of dismissal/IME semantics; not attempted
  *   blind (no runtime verification available for the editor flow).
- * - **WindowDialog dialogs** (settings pickers, login, cache, update
- *   flow, delete confirmations, …): separate windows, same limit.
- *   Menus anchored *inside* such windows take the tint fallback via
- *   the `windowPopup` path in MiuixMenu.kt for the same reason.
+ * - **Dialogs** (settings pickers, login, cache, update flow, delete
+ *   confirmations, …): since v1.10.0 these are host-layer overlays
+ *   (GlassDialog.kt) rendered at the root outside every recording,
+ *   sampling this registry's active backdrop (dock backdrop as
+ *   fallback) — true glass, no longer separate windows. While a
+ *   dialog is present the dock/capsule/back-to-top glass layers hide.
  * - **Switches** (Miuix SuperSwitch): drawn by the library with no
  *   backdrop hook, and every switch sits inside the scrolling content
  *   that is itself the recorded subtree — a backdrop consumer there

@@ -47,7 +47,6 @@ import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.ui.components.GroupedList
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
 import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.nav.Navigator
@@ -66,7 +65,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** What a pending clear confirmation refers to. */
@@ -313,10 +312,9 @@ private fun CacheRow(
 @Composable
 private fun ClearCacheDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    WindowDialog(
+    GlassWindowDialog(
         show = true,
         title = L.str(context, "Are you sure to clear the cache?"),
-        backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
         Column {

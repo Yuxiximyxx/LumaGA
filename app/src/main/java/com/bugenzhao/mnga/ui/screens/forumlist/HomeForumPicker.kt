@@ -26,14 +26,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bugenzhao.mnga.App
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.util.L
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -72,10 +71,9 @@ fun HomeForumPickerDialog(onDismiss: () -> Unit) {
     }
     val selectedKey = homeForum?.let { forumIdKey(it.id) }
 
-    WindowDialog(
+    GlassWindowDialog(
         show = true,
         title = L.str(context, "Home Forum"),
-        backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
         Column {

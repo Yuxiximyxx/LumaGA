@@ -21,7 +21,6 @@ import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.model.UpdateModel
 import com.bugenzhao.mnga.model.UpdateState
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.GroupedRow
 import com.bugenzhao.mnga.ui.components.RowChevron
 import com.bugenzhao.mnga.util.AppUpdate
@@ -30,7 +29,7 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -86,7 +85,6 @@ private fun DialogButtonRow(
 @Composable
 fun UpdateFlowDialogs() {
     val context = LocalContext.current
-    val dialogBg = dialogGlassColor()
     val model = App.update
     val state by model.state.collectAsState()
 
@@ -96,9 +94,8 @@ fun UpdateFlowDialogs() {
         is UpdateState.Idle, is UpdateState.Checking -> {}
 
         is UpdateState.UpToDate ->
-            WindowDialog(
+            GlassWindowDialog(
                 show = true,
-                backgroundColor = dialogBg,
                 title = L.str(context, "You're up to date"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -114,9 +111,8 @@ fun UpdateFlowDialogs() {
             }
 
         is UpdateState.Available ->
-            WindowDialog(
+            GlassWindowDialog(
                 show = true,
-                backgroundColor = dialogBg,
                 title = L.str(context, "New Version Available"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -154,9 +150,8 @@ fun UpdateFlowDialogs() {
             }
 
         is UpdateState.Downloading ->
-            WindowDialog(
+            GlassWindowDialog(
                 show = true,
-                backgroundColor = dialogBg,
                 title = L.str(context, "Downloading Update"),
                 // Only the explicit Cancel button aborts the download.
                 onDismissRequest = {},
@@ -197,9 +192,8 @@ fun UpdateFlowDialogs() {
             }
 
         is UpdateState.Downloaded ->
-            WindowDialog(
+            GlassWindowDialog(
                 show = true,
-                backgroundColor = dialogBg,
                 title = L.str(context, "Download Complete"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -215,9 +209,8 @@ fun UpdateFlowDialogs() {
             }
 
         is UpdateState.NeedsInstallPermission ->
-            WindowDialog(
+            GlassWindowDialog(
                 show = true,
-                backgroundColor = dialogBg,
                 title = L.str(context, "Permission Required"),
                 onDismissRequest = { model.reset() },
             ) {
@@ -240,9 +233,8 @@ fun UpdateFlowDialogs() {
         is UpdateState.Failed -> {
             val release = current.release
             val noAsset = current.message == UpdateModel.NO_ASSET
-            WindowDialog(
+            GlassWindowDialog(
                 show = true,
-                backgroundColor = dialogBg,
                 title = if (release == null) {
                     L.str(context, "Update Check Failed")
                 } else {

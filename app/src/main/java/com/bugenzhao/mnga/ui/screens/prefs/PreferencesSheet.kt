@@ -43,7 +43,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
@@ -51,7 +50,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.extra.SuperArrow
 import top.yukonga.miuix.kmp.extra.SuperSwitch
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +68,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
 import com.bugenzhao.mnga.ui.components.TopBarStartButton
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
@@ -79,7 +77,6 @@ import com.bugenzhao.mnga.BuildConfig
 import com.bugenzhao.mnga.protos.datamodel.Device
 import com.bugenzhao.mnga.storage.ColorSchemeMode
 import com.bugenzhao.mnga.storage.DateTimeStrategy
-import com.bugenzhao.mnga.storage.DockGlassMaterial
 import com.bugenzhao.mnga.storage.ThemeColor
 import com.bugenzhao.mnga.storage.TopicListOrder
 import com.bugenzhao.mnga.storage.TopicResumeFrom
@@ -87,10 +84,6 @@ import com.bugenzhao.mnga.storage.WebApiStrategy
 import com.bugenzhao.mnga.ui.components.GroupedList
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
-import com.bugenzhao.mnga.ui.root.GlassRanges
-import com.bugenzhao.mnga.ui.root.GlassSpec
-import com.bugenzhao.mnga.ui.root.resolveGlassSpec
-import kotlin.math.roundToInt
 import com.bugenzhao.mnga.ui.screens.misc.CheckForUpdatesRow
 import com.bugenzhao.mnga.ui.screens.misc.UpdateFlowDialogs
 import com.bugenzhao.mnga.ui.theme.FontScale
@@ -102,7 +95,6 @@ import kotlinx.coroutines.launch
 private enum class PickerKind {
     COLOR_SCHEME,
     THEME_COLOR,
-    DOCK_GLASS,
     HOME_FORUM,
     ORDER,
     HIDE_BLOCKED,
@@ -146,15 +138,6 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
 
     val colorSchemeRaw by prefs.colorSchemeRaw.flow.collectAsState()
     val themeColorRaw by prefs.themeColorRaw.flow.collectAsState()
-    val dockGlassRaw by prefs.tabDockGlassMaterialRaw.flow.collectAsState()
-    val glassCustomEnabled by prefs.glassCustomEnabled.flow.collectAsState()
-    val glassCustomTint by prefs.glassCustomTintAlpha.flow.collectAsState()
-    val glassCustomBlur by prefs.glassCustomBlur.flow.collectAsState()
-    val glassCustomSaturation by prefs.glassCustomSaturation.flow.collectAsState()
-    val glassCustomRefrHeight by prefs.glassCustomRefractionHeight.flow.collectAsState()
-    val glassCustomRefrAmount by prefs.glassCustomRefractionAmount.flow.collectAsState()
-    val glassCustomDispersion by prefs.glassCustomDispersion.flow.collectAsState()
-    val glassHighlightScale by prefs.glassHighlightScale.flow.collectAsState()
     val glassDebugShowSample by prefs.glassDebugShowSample.flow.collectAsState()
     val topicListFontScalePercent by prefs.topicListFontScalePercent.flow.collectAsState()
     val postContentFontScalePercent by prefs.postContentFontScalePercent.flow.collectAsState()
@@ -248,41 +231,6 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
 
     val themeColor = ThemeColor.fromRaw(themeColorRaw)
     val colorScheme = ColorSchemeMode.fromRaw(colorSchemeRaw)
-    val dockGlass = DockGlassMaterial.fromRaw(dockGlassRaw)
-    // The glass fine-tuning state: the effective spec the sliders show
-    // and edit (preset values while no custom block is stored).
-    val glassCustom = if (glassCustomEnabled) {
-        com.bugenzhao.mnga.storage.GlassCustom(
-            tintAlpha = glassCustomTint,
-            blurDp = glassCustomBlur,
-            saturation = glassCustomSaturation,
-            refractionHeightDp = glassCustomRefrHeight,
-            refractionAmountDp = glassCustomRefrAmount,
-            dispersion = glassCustomDispersion,
-        )
-    } else {
-        null
-    }
-    val glassSpec = resolveGlassSpec(dockGlass, glassCustom, glassHighlightScale)
-    val glassIsCustom = glassCustom != null || glassHighlightScale != 1f
-
-    /** Persist [spec] as the custom slider block (any slider drag). */
-    fun writeGlassCustom(spec: GlassSpec) {
-        val custom = spec.toCustom()
-        prefs.glassCustomTintAlpha.value = custom.tintAlpha
-        prefs.glassCustomBlur.value = custom.blurDp
-        prefs.glassCustomSaturation.value = custom.saturation
-        prefs.glassCustomRefractionHeight.value = custom.refractionHeightDp
-        prefs.glassCustomRefractionAmount.value = custom.refractionAmountDp
-        prefs.glassCustomDispersion.value = custom.dispersion
-        prefs.glassCustomEnabled.value = true
-    }
-
-    /** Back to the selected preset, value for value. */
-    fun resetGlassToPreset() {
-        prefs.glassCustomEnabled.value = false
-        prefs.glassHighlightScale.value = 1f
-    }
     val defaultOrder = TopicListOrder.fromRaw(defaultOrderRaw)
     val webApiStrategy = WebApiStrategy.fromRaw(webApiStrategyRaw)
     val resumeFrom = TopicResumeFrom.fromRaw(resumeFromRaw)
@@ -333,89 +281,6 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                         checked = glassEnabled,
                         onChange = { prefs.glassEnabled.value = it },
                     )
-                    PickerRow(
-                        title = L.str(context, "Glass Material"),
-                        valueLabel = dockGlassLabel(context, dockGlass) +
-                            if (glassIsCustom) {
-                                " · " + L.str(context, "Custom")
-                            } else {
-                                ""
-                            },
-                        onClick = { picker = PickerKind.DOCK_GLASS },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Glass Opacity"),
-                        valueLabel = "%.2f".format(glassSpec.tintAlphaDark),
-                        value = glassSpec.tintAlphaDark,
-                        valueRange = GlassRanges.TINT_ALPHA,
-                        onValueChange = {
-                            writeGlassCustom(glassSpec.copy(tintAlphaDark = it))
-                        },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Refraction Strength"),
-                        valueLabel = glassSpec.refractionAmountDp.roundToInt().toString(),
-                        value = glassSpec.refractionAmountDp,
-                        valueRange = GlassRanges.REFRACTION_AMOUNT_DP,
-                        onValueChange = {
-                            writeGlassCustom(glassSpec.copy(refractionAmountDp = it))
-                        },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Refraction Range"),
-                        valueLabel = glassSpec.refractionHeightDp.roundToInt().toString(),
-                        value = glassSpec.refractionHeightDp,
-                        valueRange = GlassRanges.REFRACTION_HEIGHT_DP,
-                        onValueChange = {
-                            writeGlassCustom(glassSpec.copy(refractionHeightDp = it))
-                        },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Glass Blur"),
-                        valueLabel = glassSpec.blurDp.roundToInt().toString(),
-                        value = glassSpec.blurDp,
-                        valueRange = GlassRanges.BLUR_DP,
-                        onValueChange = {
-                            writeGlassCustom(glassSpec.copy(blurDp = it))
-                        },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Glass Saturation"),
-                        valueLabel = "%.2f".format(glassSpec.saturation),
-                        value = glassSpec.saturation,
-                        valueRange = GlassRanges.SATURATION,
-                        onValueChange = {
-                            writeGlassCustom(glassSpec.copy(saturation = it))
-                        },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Glass Dispersion"),
-                        valueLabel = "%.2f".format(glassSpec.dispersion),
-                        value = glassSpec.dispersion,
-                        valueRange = GlassRanges.DISPERSION,
-                        onValueChange = {
-                            writeGlassCustom(glassSpec.copy(dispersion = it))
-                        },
-                    )
-                    GlassSliderRow(
-                        title = L.str(context, "Highlight Strength"),
-                        valueLabel = "${(glassHighlightScale * 100).roundToInt()}%",
-                        value = glassHighlightScale,
-                        valueRange = GlassRanges.HIGHLIGHT_SCALE,
-                        onValueChange = { prefs.glassHighlightScale.value = it },
-                    )
-                    if (glassIsCustom) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
-                            TextButton(
-                                text = L.str(context, "Reset to Preset"),
-                                onClick = { resetGlassToPreset() },
-                            )
-                        }
-                    }
                     // Diagnostic for "glass looks pasted on": while on,
                     // every glass surface shows its raw sampled backdrop
                     // (no effects, colored outline per surface), so a
@@ -696,8 +561,9 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
 
         // Spec §6.10 floating filter capsules for this long grouped page.
         val capsuleScope = rememberCoroutineScope()
+        val dialogPresent = com.bugenzhao.mnga.ui.components.rememberGlassDialogPresent()
         val sections = listOf("界面","底栏","主题列表","主题详情","帖子行","文件","后端","签到","关于")
-        Row(
+        if (!dialogPresent) Row(
             Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp)
                 .horizontalScroll(rememberScrollState())
@@ -739,21 +605,6 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                 },
                 selected = themeColor,
                 onSelect = { prefs.themeColorRaw.value = it.raw },
-                onDismiss = { picker = null },
-            )
-        PickerKind.DOCK_GLASS ->
-            PickerDialog(
-                title = L.str(context, "Glass Material"),
-                options = DockGlassMaterial.entries.map {
-                    PickerOption(it, dockGlassLabel(context, it))
-                },
-                selected = dockGlass,
-                onSelect = {
-                    prefs.tabDockGlassMaterialRaw.value = it.raw
-                    // Picking a preset applies its full table: any custom
-                    // slider block and highlight trim are reset.
-                    resetGlassToPreset()
-                },
                 onDismiss = { picker = null },
             )
         PickerKind.HOME_FORUM -> {
@@ -908,46 +759,6 @@ private fun PickerRow(
     )
 }
 
-/**
- * One glass fine-tuning slider: title + current value on one line, the
- * Miuix slider below. Dragging writes through to the preference store,
- * which re-resolves the glass spec app-wide immediately.
- */
-@Composable
-private fun GlassSliderRow(
-    title: String,
-    valueLabel: String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                valueLabel,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = 0,
-        )
-    }
-}
-
 @Composable
 private fun DownloadLocationRow(
     title: String,
@@ -992,13 +803,12 @@ private fun <T> PickerDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    WindowDialog(
+    GlassWindowDialog(
         show = true,
         title = title,
-        backgroundColor = dialogGlassColor(),
         onDismissRequest = onDismiss,
     ) {
-        Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+        Column {
             options.forEach { option ->
                 Row(
                     Modifier
@@ -1057,12 +867,6 @@ private fun colorSchemeLabel(context: android.content.Context, mode: ColorScheme
         ColorSchemeMode.CLASSIC -> "经典屎黄色"
     }
 
-private fun dockGlassLabel(context: android.content.Context, material: DockGlassMaterial): String =
-    when (material) {
-        DockGlassMaterial.CLEAR -> L.str(context, "Clear Glass")
-        DockGlassMaterial.FROSTED -> L.str(context, "Frosted Glass")
-        DockGlassMaterial.LIQUID -> L.str(context, "Liquid Glass")
-    }
 private fun fontSizeSummaryLabel(
     context: android.content.Context,
     topicListPercent: Int,

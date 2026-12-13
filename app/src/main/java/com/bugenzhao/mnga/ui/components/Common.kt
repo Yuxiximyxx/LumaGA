@@ -347,14 +347,10 @@ fun HelpIcon(title: String, body: String) {
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     }
     if (show) {
-        top.yukonga.miuix.kmp.extra.WindowDialog(
-            show = true, title = title, backgroundColor = dialogGlassColor(),
-            onDismissRequest = { show = false },
+        GlassWindowDialog(
+            show = true, title = title,            onDismissRequest = { show = false },
         ) {
-            Column(
-                Modifier.heightIn(max = 560.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) { Text(body, style = MaterialTheme.typography.bodyMedium) }
+Column { Text(body, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

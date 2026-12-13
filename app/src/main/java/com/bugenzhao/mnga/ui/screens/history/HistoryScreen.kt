@@ -40,7 +40,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +73,6 @@ import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.TopBarBackButton
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.ErrorPlaceholder
 import com.bugenzhao.mnga.ui.components.ListPlaceholder
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
@@ -95,7 +94,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun HistoryScreen(navigator: Navigator) {
     val context = LocalContext.current
-    val dialogBg = dialogGlassColor()
     val scope = rememberCoroutineScope()
 
     // Entry-scoped ViewModel: the loaded history survives pop-backs
@@ -334,11 +332,10 @@ fun HistoryScreen(navigator: Navigator) {
     }
 
     if (showingClearConfirmation) {
-        WindowDialog(
+        GlassWindowDialog(
             show = true,
             title = L.str(context, "Are you sure to clear the cache?"),
             summary = L.str(context, "Topic Histories"),
-            backgroundColor = dialogBg,
             onDismissRequest = { showingClearConfirmation = false },
         ) {
             DialogConfirmRow(

@@ -45,7 +45,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import com.bugenzhao.mnga.ui.components.GlassWindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.bugenzhao.mnga.ui.root.ScreenBackdropProvider
 import androidx.compose.runtime.Composable
@@ -85,7 +85,6 @@ import com.bugenzhao.mnga.ui.components.AdaptiveFooter
 import com.bugenzhao.mnga.ui.components.DialogConfirmRow
 import com.bugenzhao.mnga.ui.components.FrostedCircleButton
 import com.bugenzhao.mnga.ui.components.TopBarProgressiveBlur
-import com.bugenzhao.mnga.ui.components.dialogGlassColor
 import com.bugenzhao.mnga.ui.components.rememberTopBarBlurState
 import com.bugenzhao.mnga.ui.components.topBarBlurSource
 import com.bugenzhao.mnga.ui.components.MiuixDropdownMenu
@@ -142,7 +141,6 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
     val scope = rememberCoroutineScope()
     // §9.6 non-sampling glass for this screen's dialogs (hoisted: the
     // dialog calls sit inside conditional branches below).
-    val dialogBg = dialogGlassColor()
 
     val favoritesVM: FavoritesViewModel = viewModel()
     val foldersModel = favoritesVM.foldersModel
@@ -327,10 +325,9 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
 
     // Rename dialog.
     if (showingRename) {
-        WindowDialog(
+        GlassWindowDialog(
             show = true,
             title = L.str(context, "Rename Folder"),
-            backgroundColor = dialogBg,
             onDismissRequest = { showingRename = false },
         ) {
             TextField(
@@ -360,10 +357,9 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
     }
     // Create-folder dialog.
     if (showingCreate) {
-        WindowDialog(
+        GlassWindowDialog(
             show = true,
             title = L.str(context, "New Folder"),
-            backgroundColor = dialogBg,
             onDismissRequest = { showingCreate = false },
         ) {
             TextField(
@@ -401,10 +397,9 @@ private fun FavoritesScreenContent(navigator: Navigator, initialFolderId: String
     }
     // Delete confirmation.
     if (showingDeleteConfirmation) {
-        WindowDialog(
+        GlassWindowDialog(
             show = true,
             title = L.str(context, "Delete the folder and all its topics?"),
-            backgroundColor = dialogBg,
             onDismissRequest = { showingDeleteConfirmation = false },
         ) {
             DialogConfirmRow(

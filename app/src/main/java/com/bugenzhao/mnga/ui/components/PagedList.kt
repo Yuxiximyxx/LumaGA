@@ -172,7 +172,8 @@ fun <Item : Any> PagedList(
     }
     val showBackTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 30 } }
     val scope = rememberCoroutineScope()
-    if (showBackTop) {
+    val dialogPresent = com.bugenzhao.mnga.ui.components.rememberGlassDialogPresent()
+    if (showBackTop && !dialogPresent) {
         Box(
             Modifier.align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 128.dp)

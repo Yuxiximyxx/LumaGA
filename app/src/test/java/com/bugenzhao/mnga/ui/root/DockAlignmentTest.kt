@@ -1,7 +1,6 @@
 package com.bugenzhao.mnga.ui.root
 
 import androidx.compose.ui.graphics.Color
-import com.bugenzhao.mnga.storage.DockGlassMaterial
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,44 +25,6 @@ import org.junit.Test
  * covered by the on-device checks in the v1.7.8 release notes.
  */
 class DockAlignmentTest {
-
-    @Test
-    fun `liquid pill fill is the restored near-black film`() {
-        // v1.7.9 hotfix: NOT the sister fork's fork.3 fill. In this
-        // fork the selected glyphs are delivered inside the pill's
-        // sampled texture, so #26262B α0.60 (and the pad's blur) sank
-        // them on device; the v1.7.7 film is the readable recipe here.
-        assertEquals(
-            Color.Black.copy(alpha = 0.12f),
-            dockColors(DockScheme.Dark, DockGlassMaterial.LIQUID).pill,
-        )
-        assertEquals(
-            Color.Black.copy(alpha = 0.08f),
-            dockColors(DockScheme.Light, DockGlassMaterial.LIQUID).pill,
-        )
-    }
-
-    @Test
-    fun `non-liquid pills keep their shipped identity`() {
-        // Only the audited LIQUID fills moved; frosted/clear (and the
-        // Classic scheme entirely) keep the palette they shipped with.
-        assertEquals(
-            Color.Black.copy(alpha = 0.18f),
-            dockColors(DockScheme.Dark, DockGlassMaterial.FROSTED).pill,
-        )
-        assertEquals(
-            Color.Black.copy(alpha = 0.14f),
-            dockColors(DockScheme.Dark, DockGlassMaterial.CLEAR).pill,
-        )
-        assertEquals(
-            Color.Black.copy(alpha = 0.10f),
-            dockColors(DockScheme.Light, DockGlassMaterial.FROSTED).pill,
-        )
-        assertEquals(
-            Color(0xFF4A3B18).copy(alpha = 0.10f),
-            dockColors(DockScheme.Classic, DockGlassMaterial.LIQUID).pill,
-        )
-    }
 
     @Test
     fun `aligned surround matches the sister dock values`() {

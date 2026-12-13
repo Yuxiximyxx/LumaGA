@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirstOrNull
-import com.bugenzhao.mnga.storage.DockGlassMaterial
 import com.bugenzhao.mnga.ui.components.glassTintColor
 import com.bugenzhao.mnga.ui.components.liquidGlass
 import com.kyant.backdrop.backdrops.LayerBackdrop
@@ -183,96 +182,25 @@ internal data class DockColors(
  *   top and bottom edges and a faint diagonal sheen wash over the
  *   refracted sample.
  */
-internal fun dockColors(
-    scheme: DockScheme,
-    material: DockGlassMaterial,
-): DockColors = when (scheme) {
-    DockScheme.Dark -> when (material) {
-        DockGlassMaterial.FROSTED -> DockColors(
-            border = Color.White.copy(alpha = 0.28f),
-            pill = Color.Black.copy(alpha = 0.18f),
-            unselected = Color(0xFFF2F2F7),
-            highlight = Color.White.copy(alpha = 0.30f),
-        )
-        DockGlassMaterial.CLEAR -> DockColors(
-            border = Color.White.copy(alpha = 0.45f),
-            pill = Color.Black.copy(alpha = 0.14f),
-            unselected = Color(0xFFF2F2F7),
-            highlight = Color.White.copy(alpha = 0.55f),
-            highlightHeight = 9.dp,
-        )
-        DockGlassMaterial.LIQUID -> DockColors(
-            border = Color.White.copy(alpha = 0.60f),
-            // The pill fill is a near-black film (Black α0.12) — the
-            // v1.7.7 recipe, restored in v1.7.9. v1.7.8 tried the
-            // sister FluxTie dock's fork.3 fill (#26262B α0.60) and it
-            // failed on device: in this fork's Kyant tabsBackdrop
-            // stack the selected tab's glyphs reach the screen ONLY
-            // through the pill's sampled texture (the visible row's
-            // selected item sits under the pill), so a 60% fill drawn
-            // over the sample lands directly on the glyphs and sinks
-            // them. FluxTie draws its glyphs in the foreground ABOVE
-            // its indicator, where the same fill never touches them —
-            // the value is stack-dependent and does not transfer.
-            pill = Color.Black.copy(alpha = 0.12f),
-            unselected = Color(0xFFF2F2F7),
-            highlight = Color.White.copy(alpha = 0.65f),
-            highlightHeight = 8.dp,
-            bottomHighlight = Color.White.copy(alpha = 0.35f),
-            sheen = Color.White.copy(alpha = 0.10f),
-        )
-    }
-    DockScheme.Light -> when (material) {
-        DockGlassMaterial.FROSTED -> DockColors(
-            border = Color.Black.copy(alpha = 0.07f),
-            pill = Color.Black.copy(alpha = 0.10f),
-            unselected = Color(0xFF3A3A3C),
-            highlight = Color.White.copy(alpha = 0.50f),
-        )
-        DockGlassMaterial.CLEAR -> DockColors(
-            border = Color.Black.copy(alpha = 0.12f),
-            pill = Color.Black.copy(alpha = 0.08f),
-            unselected = Color(0xFF3A3A3C),
-            highlight = Color.White.copy(alpha = 0.80f),
-            highlightHeight = 9.dp,
-        )
-        DockGlassMaterial.LIQUID -> DockColors(
-            border = Color.White.copy(alpha = 0.55f),
-            // v1.7.7 recipe, restored in v1.7.9 (see the Dark row):
-            // the v1.7.8 aligned fill (#3C3D42 α0.80) sank the glyphs
-            // that reach the screen through the pill's sample.
-            pill = Color.Black.copy(alpha = 0.08f),
-            unselected = Color(0xFF3A3A3C),
-            highlight = Color.White.copy(alpha = 0.90f),
-            highlightHeight = 8.dp,
-            bottomHighlight = Color.White.copy(alpha = 0.50f),
-            sheen = Color.White.copy(alpha = 0.18f),
-        )
-    }
-    DockScheme.Classic -> when (material) {
-        DockGlassMaterial.FROSTED -> DockColors(
-            border = Color(0xFFD9C48F).copy(alpha = 0.8f),
-            pill = Color(0xFF4A3B18).copy(alpha = 0.14f),
-            unselected = Color(0xFF6B5D3E),
-            highlight = Color.White.copy(alpha = 0.45f),
-        )
-        DockGlassMaterial.CLEAR -> DockColors(
-            border = Color(0xFFD9C48F).copy(alpha = 0.95f),
-            pill = Color(0xFF4A3B18).copy(alpha = 0.12f),
-            unselected = Color(0xFF6B5D3E),
-            highlight = Color.White.copy(alpha = 0.65f),
-            highlightHeight = 9.dp,
-        )
-        DockGlassMaterial.LIQUID -> DockColors(
-            border = Color(0xFFE9D9A8).copy(alpha = 0.95f),
-            pill = Color(0xFF4A3B18).copy(alpha = 0.10f),
-            unselected = Color(0xFF6B5D3E),
-            highlight = Color.White.copy(alpha = 0.75f),
-            highlightHeight = 8.dp,
-            bottomHighlight = Color.White.copy(alpha = 0.40f),
-            sheen = Color.White.copy(alpha = 0.14f),
-        )
-    }
+internal fun dockColors(scheme: DockScheme): DockColors = when (scheme) {
+    DockScheme.Dark -> DockColors(
+        border = Color.White.copy(alpha = 0.28f),
+        pill = Color.Black.copy(alpha = 0.18f),
+        unselected = Color(0xFFF2F2F7),
+        highlight = Color.White.copy(alpha = 0.30f),
+    )
+    DockScheme.Light -> DockColors(
+        border = Color.Black.copy(alpha = 0.07f),
+        pill = Color.Black.copy(alpha = 0.10f),
+        unselected = Color(0xFF3A3A3C),
+        highlight = Color.White.copy(alpha = 0.50f),
+    )
+    DockScheme.Classic -> DockColors(
+        border = Color(0xFFD9C48F).copy(alpha = 0.8f),
+        pill = Color(0xFF4A3B18).copy(alpha = 0.14f),
+        unselected = Color(0xFF6B5D3E),
+        highlight = Color.White.copy(alpha = 0.45f),
+    )
 }
 
 /**
@@ -469,43 +397,30 @@ fun FloatingTabDock(
     tabs: List<DockTab>,
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit,
-    glassMaterial: DockGlassMaterial,
     spec: GlassSpec,
     scheme: DockScheme,
     backdrop: LayerBackdrop,
     modifier: Modifier = Modifier,
     debugShowSample: Boolean = false,
 ) {
-    val colors = dockColors(scheme, glassMaterial)
-    // The user's highlight trim scales the dock's own rim-light bands on
-    // top of the per-material palette (the Kyant specular highlight got
-    // the same trim inside the resolved spec).
-    val hlScale = spec.highlightScale
+    val colors = dockColors(scheme)
     // Aligned surround (v1.7.8): LIQUID in the Dark/Light schemes draws
     // the sister dock's rim model (see dockAlignedSurround); every other
     // combination keeps the palette rim — border plus highlight bands —
     // drawn below. The shell's spec carries the aligned highlight
     // factor; the pill and the accent copy keep the resolved spec
     // (their highlights are press-gated, zero at rest).
-    val alignedSurround = glassMaterial == DockGlassMaterial.LIQUID &&
-        scheme != DockScheme.Classic
+    val alignedSurround = false
     val surround = dockAlignedSurround(scheme)
-    val shellSpec = if (glassMaterial == DockGlassMaterial.LIQUID) {
-        spec.copy(
-            highlightAlpha = (spec.highlightAlpha * DockLiquidHighlightScale)
-                .coerceAtMost(1f),
-        )
-    } else {
-        spec
-    }
+    val shellSpec = spec
     val topHighlight = colors.highlight.copy(
-        alpha = (colors.highlight.alpha * hlScale).coerceAtMost(1f),
+        alpha = colors.highlight.alpha,
     )
     val bottomHighlight = colors.bottomHighlight.copy(
-        alpha = (colors.bottomHighlight.alpha * hlScale).coerceAtMost(1f),
+        alpha = colors.bottomHighlight.alpha,
     )
     val sheen = colors.sheen.copy(
-        alpha = (colors.sheen.alpha * hlScale).coerceAtMost(1f),
+        alpha = colors.sheen.alpha,
     )
     val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(percent = 50)
