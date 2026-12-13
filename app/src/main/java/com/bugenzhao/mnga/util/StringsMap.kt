@@ -415,6 +415,7 @@ object StringsMap {
         "Gray" to "gray",
         "About" to "about",
         "Check for Updates" to "check_for_updates",
+        "Apply" to "apply",
         "You're up to date" to "you_re_up_to_date",
         "New Version Available" to "new_version_available",
         "Download & Install" to "download_and_install",

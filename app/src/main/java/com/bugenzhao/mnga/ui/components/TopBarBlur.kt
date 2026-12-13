@@ -69,13 +69,13 @@ fun TopBarProgressiveBlur(
             blurRadius(24.dp)
             backgroundColor(surface)
             colorEffects(
-                listOf(HazeColorEffect.tint(surface.copy(alpha = 0.73f))),
+                listOf(HazeColorEffect.tint(surface.copy(alpha = 0.88f))),
             )
         }.then {
             progressive(
                 HazeProgressive.verticalGradient(
                     startIntensity = 1f,
-                    endIntensity = 0f,
+                    endIntensity = 0.45f,
                 ),
             )
         }

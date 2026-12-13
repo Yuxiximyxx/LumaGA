@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,7 +85,6 @@ import com.bugenzhao.mnga.storage.WebApiStrategy
 import com.bugenzhao.mnga.ui.components.GroupedList
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
-import com.bugenzhao.mnga.ui.screens.misc.CheckForUpdatesRow
 import com.bugenzhao.mnga.ui.screens.misc.UpdateFlowDialogs
 import com.bugenzhao.mnga.ui.theme.FontScale
 import com.bugenzhao.mnga.util.DownloadDestination
@@ -271,7 +271,7 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                 .padding(bottom = padding.calculateBottomPadding()),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp + padding.calculateTopPadding(), bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
         ) {
             // region General
             item(key = "general") {
@@ -497,11 +497,14 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                             label = L.str(context, "LumaGA Backend"),
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(
                             text = L.str(context, "Apply"),
                             onClick = { prefs.setBaseURL(baseURLText.trim()) },
                             enabled = baseURLText.trim() != requestOption.baseUrlV2,
                         )
+                        }
                     }
                     PickerRow(
                         title = L.str(context, "Device Identity"),
@@ -516,11 +519,14 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                                 label = L.str(context, "Custom User-Agent"),
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            TextButton(
-                                text = L.str(context, "Apply"),
-                                onClick = { prefs.setCustomUA(customUAText.trim()) },
-                                enabled = customUAText.trim() != requestOption.customUa,
-                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(
+                                    text = L.str(context, "Apply"),
+                                    onClick = { prefs.setCustomUA(customUAText.trim()) },
+                                    enabled = customUAText.trim() != requestOption.customUa,
+                                )
+                            }
                         }
                     }
                 }
@@ -553,7 +559,6 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
                         title = L.str(context, "About"),
                         onClick = { pushScreen(Route.About) },
                     )
-                    CheckForUpdatesRow()
                 }
             }
             // endregion
@@ -717,18 +722,16 @@ private fun Section(
 ) {
     Column(Modifier.fillMaxWidth()) {
         if (header != null) {
-            // Miuix section title; left edge aligned with the grouped card
-            // below (the list's 16dp content padding applies to both).
-            com.bugenzhao.mnga.ui.components.SectionBarTitle(header)
-        }
-        GroupedList { Column { content() } }
-        if (footer != null) {
-            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("说明", style = MaterialTheme.typography.bodySmall,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                com.bugenzhao.mnga.ui.components.HelpIcon(header ?: "说明", footer)
+            // Group title with the help ? right after it (spec section 5):
+            // never a separate "说明 ?" row under the card.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.bugenzhao.mnga.ui.components.SectionBarTitle(header)
+                if (footer != null) {
+                    com.bugenzhao.mnga.ui.components.HelpIcon(header, footer)
+                }
             }
         }
+        GroupedList { Column { content() } }
     }
 }
 
