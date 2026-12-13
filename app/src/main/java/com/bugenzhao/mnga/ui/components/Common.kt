@@ -28,6 +28,10 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -349,8 +353,7 @@ fun HelpIcon(title: String, body: String) {
         ) {
             Column(
                 Modifier.heightIn(max = 560.dp)
-                    .androidx.compose.foundation.verticalScroll(
-                        androidx.compose.foundation.rememberScrollState()),
+                    .verticalScroll(rememberScrollState()),
             ) { Text(body, style = MaterialTheme.typography.bodyMedium) }
         }
     }
